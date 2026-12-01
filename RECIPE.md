@@ -19,7 +19,8 @@ Usage panel beside the menu.
   else "Claude"), the account's 5-hour usage as `13%` (11px; dim, `working` from 70%,
   `blocked` from 90%), truncated at 220px, and a 12px chevron-down in dim. Hover: hover
   background, foreground text.
-- Clicking it opens a frameless 648px popup at the pointer (clamped into the window),
+- Clicking it opens a frameless 648px popup like a popover anchored bottom right: its
+  top 4px under the chip, its right edge on the chip's (clamped into the window),
   its content right-aligned: the Usage panel (340px) and, 8px to its right, the menu
   (300px), tops aligned. Each is its own card: popover background, 1px border, 8px
   radius, large shadow. The menu:
@@ -96,7 +97,9 @@ Usage panel beside the menu.
   `tabs-claude`.
 - `mods/tabs-claude`: `mod.clone tabs`, plus `claude-chip.js` (`loadClaudeAccount`,
   `claudeChip`), a 15s `cx.timer.every` poll in `init`, and
-  `.child(claudeChip(t, this.claude))` before the window buttons.
+  `.child(claudeChip(t, this.claude))` before the window buttons. The chip's
+  `on_mouse_down` keeps its box (`position - local_position`, `bounds` size) for the
+  popup's `at`.
 - `mods/claude-account`: `main.js` picks a view from `props().view`: `dialog.js`
   (default), `menu.js` (`"menu"`, opened with `openOverlay({kind: "popup"})`),
   `runner.js` (`"run"`, `openOverlay({kind: "window", key: "claude-account-run"})`).

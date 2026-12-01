@@ -66,6 +66,17 @@ export async function loadClaudeAccount() {
   return { name, email, at: Date.now() };
 }
 
+// Popup width: the menu (300) and the Usage panel on its left (340), 8 apart.
+const POPUP_W = 648;
+let chipBounds = null;
+
+/** Where the popup goes: under the chip, its right edge on the chip's, like a popover
+ *  anchored bottom right (the window clamps it). Falls back to the pointer. */
+function popupAt() {
+  const b = chipBounds;
+  return b ? { x: Math.max(0, b.x + b.width - POPUP_W), y: b.y + b.height + 4 } : "pointer";
+}
+
 export function claudeChip(t, polled) {
   // A switch just made (shared by the claude-account mod) wins until the next poll.
   const recent = shared("claude-account.current");
@@ -77,13 +88,19 @@ export function claudeChip(t, polled) {
   return h_flex().id("claude-account-chip").h(26).max_w(220).px(8).gap(6).flex_none().items_center().rounded(6)
     .text_size(12).bg(t.chrome).text_color(t.muted)
     .hover((st) => st.bg(t.hover).text_color(t.foreground))
-    .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+    .on_mouse_down("left", (e, cx) => {
+      // The chip's box in window coordinates: the press position minus where in the chip it landed.
+      if (e.bounds && e.local_position) {
+        chipBounds = { x: e.position.x - e.local_position.x, y: e.position.y - e.local_position.y, width: e.bounds.width, height: e.bounds.height };
+      }
+      cx.stop_propagation();
+    })
     .on_click(() => openOverlay({
       mod: "claude-account",
       kind: "popup",
-      // Frameless and wide enough for the menu (300) and the Usage panel on its left (340).
       frame: "none",
-      width: 648,
+      width: POPUP_W,
+      at: popupAt(),
       props: { view: "menu", origin: focused()?.terminal ?? null },
     }))
     .child(image("icons/claude.svg").size(14).flex_none())
