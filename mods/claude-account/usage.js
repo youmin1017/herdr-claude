@@ -6,7 +6,7 @@
 // every 5 minutes. A rate limit (429) keeps the old numbers, marked stale, and waits
 // 10 minutes. Tokens only go to api.anthropic.com and are never refreshed here.
 
-import { div } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { home, readTextFile, shared, setShared } from "herdr";
 
@@ -142,4 +142,36 @@ export function usageBars(t, u) {
       .child(div().h(5).w_full().rounded(3).bg(t.raised)
         .child(div().h_full().rounded(3).w(`${p}%`).bg(p >= 90 ? t.blocked : p >= 70 ? t.working : t.accent)));
   }));
+}
+
+// Whether the account menu draws the Usage panel on its left. Shown unless turned off.
+export const SHOWN_KEY = "claude-account.usage.shown";
+export const usageShown = () => shared(SHOWN_KEY) !== false;
+
+/** The Usage panel beside the account menu: a card per account with a bar per limit.
+ *  { profiles, current, loading, onRefresh, onClose }. */
+export function usagePanel(t, { profiles, current, loading, onRefresh, onClose }) {
+  const oldest = Math.min(...profiles.map((p) => cachedUsage(p)?.at ?? Date.now()));
+  const card = (p) => {
+    const u = cachedUsage(p);
+    return v_flex().p(10).gap(8).rounded(8).bg(t.surface).border_1().border_color(p === current ? t.accent : t.border)
+      .child(h_flex().gap(8).items_center()
+        .child(v_flex().flex_1().min_w(0)
+          .child(div().text_size(13).font_medium().text_color(t.foreground).truncate().child(p.name))
+          .child(div().text_size(11).text_color(t.muted).truncate().child(p.email ?? "")))
+        .when(Boolean(u?.stale), (el) => el.child(div().text_size(10.5).text_color(t.working).child("stale")))
+        .when(p === current, (el) => el.child(
+          h_flex().px(8).h(20).items_center().rounded(10).bg(t.raised).text_size(11).text_color(t.done).child("Active"))))
+      .child(usageBars(t, u));
+  };
+  return v_flex().id("usage-panel").p(10).gap(10)
+    .child(h_flex().gap(8).items_center()
+      .child(div().flex_1().text_size(13.5).font_semibold().child("Claude usage"))
+      .child(h_flex().id("usage-reload").cursor_pointer().on_click((_e, cx) => onRefresh(cx))
+        .child(svg("mods/claude-account/refresh.svg").size(13).text_color(t.dim).when(loading, (el) => el.spin(900))))
+      .child(h_flex().id("usage-close").cursor_pointer().on_click((_e, cx) => onClose(cx))
+        .child(svg("mods/workspace-chrome/x.svg").size(13).text_color(t.dim))))
+    .when(!profiles.length, (el) => el.child(div().text_size(12).text_color(t.muted).child(loading ? "Loading…" : "No accounts yet.")))
+    .children(profiles.map(card))
+    .when(profiles.length > 0, (el) => el.child(div().text_size(10.5).text_color(t.dim).child(`Updated ${ago(oldest)} · cached 5 min`)));
 }

@@ -81,7 +81,9 @@ export function claudeChip(t, polled) {
     .on_click(() => openOverlay({
       mod: "claude-account",
       kind: "popup",
-      width: 300,
+      // Frameless and wide enough for the menu (300) and the Usage panel on its left (340).
+      frame: "none",
+      width: 648,
       props: { view: "menu", origin: focused()?.terminal ?? null },
     }))
     .child(image("icons/claude.svg").size(14).flex_none())

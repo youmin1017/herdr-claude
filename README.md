@@ -63,9 +63,9 @@ The palette also has **Claude: Switch account** for the full dialog.
 - The chip shows the logged-in account's 5-hour usage.
 - The menu shows `5h` (the 5-hour session limit) and `wk` (the weekly, 7-day limit)
   next to every account.
-- **Show usage** pins a panel to the top right of the work area, under the chip,
-  with each account's limits as bars and their reset times. The × or **Hide usage**
-  hides it.
+- The Usage panel opens with the menu, on its left: each account's limits as bars
+  and their reset times. The × or **Hide usage** turns it off, **Show usage** brings
+  it back, and the choice is remembered.
 
 Usage is cached in Herdr's shared state (percents and reset times only, no tokens),
 shared by the chip, menu and panel: each account is fetched at most every 5 minutes,

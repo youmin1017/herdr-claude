@@ -5,7 +5,7 @@ just left of the window buttons. It names the account Claude Code is logged in a
 clicking it lists the saved accounts, and picking one switches Claude Code to it.
 Running Claude sessions pick up the new account on their next request; restarting
 them with `--resume` is optional. Plan usage shows on the chip, in the menu and in a
-Usage window.
+Usage panel beside the menu.
 
 ![Claude account switcher](preview.png)
 
@@ -19,7 +19,10 @@ Usage window.
   else "Claude"), the account's 5-hour usage as `13%` (11px; dim, `working` from 70%,
   `blocked` from 90%), truncated at 220px, and a 12px chevron-down in dim. Hover: hover
   background, foreground text.
-- Clicking it opens a 300px popup at the pointer:
+- Clicking it opens a frameless 648px popup at the pointer (clamped into the window),
+  its content right-aligned: the Usage panel (340px) and, 8px to its right, the menu
+  (300px), tops aligned. Each is its own card: popover background, 1px border, 8px
+  radius, large shadow. The menu:
   - "Claude account" (11px, dim) over the logged-in email (11.5px, muted).
   - One 40px row per aisw profile: a 14px check in `done` on the current account,
     the name (12.8px, medium) over the email (11px, muted), and on the right
@@ -29,9 +32,9 @@ Usage window.
     Restart this, Restart all; one line of explanation under it.
   - "Show usage" / "Hide usage" with a clock icon, and "Manage accounts…" with a
     settings icon.
-- The Usage panel is a floating block on `work-body` (`edge: "top"`, `align: "end"`),
-  340px wide, shown while shared `"claude-account.usage.shown"` is true (it renders an
-  empty `div()` otherwise): "Claude usage" with refresh and × icons; one card per account (surface, 8px radius, accent border on
+- The Usage panel is drawn unless shared `"claude-account.usage.shown"` is `false`
+  (× and "Hide usage" set it, "Show usage" clears it, without closing the menu):
+  "Claude usage" with refresh and × icons; one card per account (surface, 8px radius, accent border on
   the active one, "Active" pill) with a row per limit: label, "resets in 4h 25m",
   the percent, and a 5px bar under it (accent, `working` from 70%, `blocked` from
   90%), and "stale" in `working` when the numbers are old; a footnote "Updated 3m ago ·
@@ -96,9 +99,9 @@ Usage window.
   `.child(claudeChip(t, this.claude))` before the window buttons.
 - `mods/claude-account`: `main.js` picks a view from `props().view`: `dialog.js`
   (default), `menu.js` (`"menu"`, opened with `openOverlay({kind: "popup"})`),
-  `runner.js` (`"run"`, `openOverlay({kind: "window", key: "claude-account-run"})`),
-  `usageview.js` (`"usage"`, the floating panel; `toggleUsage()` flips its shared flag).
-  `usage.js` fetches usage and draws the badges and bars.
+  `runner.js` (`"run"`, `openOverlay({kind: "window", key: "claude-account-run"})`).
+  `usage.js` fetches usage and draws the badges, the bars and `usagePanel`, which the
+  menu puts on its left. The chip opens the menu with `frame: "none", width: 648`.
   `lib.js` wraps aisw and the nushell script; `performSwitch` does the whole switch.
   `mod.json` adds the palette entry.
 - `mods/claude-account/scripts/claudes.nu`: `list` and `restart <terminal>`, JSON out,
@@ -127,14 +130,15 @@ Usage window.
 - Only this machine's Claude sessions are found.
 - The usage endpoint is undocumented and rate limited (it answered 429 after a few
   dozen requests while testing); `percent` is 0 to 100. Cache it.
-- A floating mod that renders an empty `div()` leaves no frame.
+- A popup's size is fixed when it opens, so the chip always asks for room for both
+  cards; with the panel off, the menu is right-aligned in it.
 - `fetch` in mods takes `headers`; width strings like `"42%"` work for the bars.
 
 ## Done when
 
 - `herdr-app check` passes for `claude-account` and `tabs-claude`.
 - The chip shows the current aisw profile name next to the window buttons.
-- The chip shows a percent and the Usage window shows a bar per limit for each
+- The chip shows a percent and the Usage panel beside the menu shows a bar per limit for each
   account with a valid token, matching Claude Code's `/usage`.
 - `nu claudes.nu list` lists every Claude running in a herdr terminal with the
   right session id.

@@ -1,13 +1,14 @@
 // The popup under the tab bar's account chip: click an account to switch. The
-// switch runs in the "run" window and this menu closes at once.
+// switch runs in the "run" window and this menu closes at once. The Usage panel sits
+// on its left ("Hide usage" or its x turns it off). The chip opens the popup
+// frameless and wide enough for both, so each card draws its own frame.
 // Up/Down picks, Enter switches, Esc closes.
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, openOverlay, theme, focused, run, shared, setShared, checking } from "herdr";
 import { liveAccount, loadProfiles, profileOfLive } from "./lib.js";
-import { refreshUsage, cachedUsage, usageBadge } from "./usage.js";
-import { toggleUsage, SHOWN_KEY } from "./usageview.js";
+import { refreshUsage, cachedUsage, usageBadge, usagePanel, usageShown, SHOWN_KEY } from "./usage.js";
 
 const ICON = (n) => `mods/workspace-chrome/${n}.svg`;
 // Running Claude Code re-reads its credentials file, so a switch needs no restart.
@@ -27,6 +28,7 @@ export class Menu {
     this.live = null;
     this.at = 0;
     this.loading = true;
+    this.refreshing = true;
     this.error = null;
     if (checking()) { this.loading = false; return; }
     cx.spawn(async (cx) => {
@@ -42,8 +44,16 @@ export class Menu {
       this.loading = false;
       cx.notify();
       // Cached usage shows at once; only stale entries are fetched.
-      await refreshUsage(this.profiles, this.live).catch(() => {});
+      await this.refresh(cx, false);
     });
+  }
+
+  async refresh(cx, force) {
+    this.refreshing = true;
+    cx.notify();
+    await refreshUsage(this.profiles, this.live, { force }).catch(() => {});
+    this.refreshing = false;
+    cx.notify();
   }
 
   mode() {
@@ -64,9 +74,9 @@ export class Menu {
     });
   }
 
-  showUsage() {
-    closeOverlay(props()?.overlay);
-    toggleUsage();
+  setUsage(on, cx) {
+    setShared(SHOWN_KEY, on);
+    cx.notify();
   }
 
   manage() {
@@ -118,8 +128,10 @@ export class Menu {
     else if (!this.profiles.length) list.child(div().px(8).py(6).text_size(12).text_color(t.muted).child("No accounts yet. Add one with Manage accounts below."));
     else list.children(this.profiles.map(row));
 
-    return v_flex().id("claude-menu").track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx))
-      .w_full().p(6).gap(4).bg(t.popover).text_color(t.foreground)
+    const frame = (el) => el.rounded(8).bg(t.popover).border_1().border_color(t.border).shadow_lg();
+    const shown = usageShown();
+
+    const menu = frame(v_flex()).w(300).flex_none().p(6).gap(4)
       .child(v_flex().px(8).pt(4).pb(2)
         .child(div().text_size(11).text_color(t.dim).child("Claude account"))
         .child(div().text_size(11.5).text_color(t.muted).truncate().child(this.live?.emailAddress ?? "Not logged in")))
@@ -132,10 +144,22 @@ export class Menu {
           MODES.find(([id]) => id === mode)[2] + (mode === "this" && this.origin ? ` (${this.origin})` : ""))))
       .child(div().mx(6).my(2).h(1).bg(t.border))
       .child(h_flex().id("show-usage").h(30).px(8).gap(8).items_center().rounded(7).cursor_pointer().text_size(12.5)
-        .hover((s) => s.bg(t.hover)).on_click(() => this.showUsage())
-        .child(svg(ICON("clock")).size(14).text_color(t.muted)).child(shared(SHOWN_KEY) ? "Hide usage" : "Show usage"))
+        .hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.setUsage(!shown, cx))
+        .child(svg(ICON("clock")).size(14).text_color(t.muted)).child(shown ? "Hide usage" : "Show usage"))
       .child(h_flex().id("manage").h(30).px(8).gap(8).items_center().rounded(7).cursor_pointer().text_size(12.5)
         .hover((s) => s.bg(t.hover)).on_click(() => this.manage())
         .child(svg(ICON("settings")).size(14).text_color(t.muted)).child("Manage accounts…"));
+
+    // Right-aligned, so the menu stays under the chip with or without the panel.
+    return h_flex().id("claude-menu").track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx))
+      .w_full().gap(8).items_start().justify_end().text_color(t.foreground)
+      .when(shown, (el) => el.child(frame(div()).w(340).flex_none().child(usagePanel(t, {
+        profiles: this.profiles,
+        current,
+        loading: this.loading || this.refreshing,
+        onRefresh: (cx) => this.refresh(cx, true),
+        onClose: (cx) => this.setUsage(false, cx),
+      }))))
+      .child(menu);
   }
 }
