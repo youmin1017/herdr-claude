@@ -1,0 +1,111 @@
+# Claude account switcher
+
+Herdr's default window with a Claude account chip at the right end of the tab bar,
+just left of the window buttons. It names the account Claude Code is logged in as;
+clicking it lists the saved accounts, and picking one switches Claude Code to it and
+resumes the chosen Claude sessions in the same conversations.
+
+![Claude account switcher](preview.png)
+
+## What you see
+
+- The whole window is Herdr's `main` layout (spaces and agents sidebar, tab bar,
+  panes as cards, status bar).
+- Tab bar, right end, before minimize/maximize/close: a 26px-high chip, 8px side
+  padding, 6px radius, chrome background, muted 12px text: the Claude icon
+  (`icons/claude.svg`, 14px), the aisw profile name (else the email's local part,
+  else "Claude"), truncated at 200px, and a 12px chevron-down in dim. Hover: hover
+  background, foreground text.
+- Clicking it opens a 300px popup at the pointer:
+  - "Claude account" (11px, dim) over the logged-in email (11.5px, muted).
+  - One 40px row per aisw profile: a 14px check in `done` on the current account,
+    the name (12.8px, medium) over the email (11px, muted). The keyboard row is
+    `selected`, hover is `hover`.
+  - "After switching, resume" and a three-part segmented control: This terminal,
+    All, None; one line of explanation under it.
+  - "Manage accounts…" with a settings icon.
+- Picking an account opens a 440x190 window: a spinner (`working`) and
+  "Switching Claude to "<name>"", the last five progress lines, and a note that
+  running Claude sessions are stopped with Ctrl+C and resumed. On success a check
+  in `done`, a toast, and the window closes after 1.2s; on failure an `x` in
+  `blocked`, the error in `blocked`, and a Close button.
+- "Manage accounts…" (and the palette's "Claude: Switch account") opens a 560x520
+  modal dialog: the logged-in account, the profile list with an "Active" pill, the
+  three resume options as radio rows with details (terminal, space / tab, session
+  id prefix), a warning in `blocked` about Claude sessions that won't restart, a
+  name input with "Save current login" and "Log in new account", progress lines,
+  and Cancel / "Switch to <name>".
+
+## How it behaves
+
+- The chip reads `~/.claude.json` (`oauthAccount.emailAddress`) and matches it
+  against `~/.aisw/profiles/claude/<name>/oauth-account.json` every 15 seconds.
+  Right after a switch it shows shared `"claude-account.current"` until the next
+  poll.
+- The resume choice is shared `"claude-account.mode"`: `this` (default), `all`,
+  `none`.
+- A switch, in the run window:
+  1. `aisw list claude --json` for the profiles.
+  2. `nu claudes.nu list` finds Claude sessions: each `~/.claude/sessions/<pid>.json`
+     with `kind: "interactive"` whose process is alive and named `claude*`; its
+     parent chain (`ps -l`) reaches a herdr terminal's pid.
+  3. The profile matching the live email is refreshed with
+     `aisw add claude <name> --from-live --yes` (refresh tokens rotate).
+  4. `aisw use claude <name> --state-mode shared`.
+  5. For each chosen session, `nu claudes.nu restart <terminal>`: `hc keys <t> ctrl+c`
+     twice, up to three rounds, polling the pid every 500ms; then
+     `hc send <t> "claude <kept flags> --resume <session>"` when the terminal runs a
+     shell, else `herdr-app do tab.new` with that argv in the same space and folder.
+- "Log in new account" opens a tab running `aisw add claude <name>`; "Save current
+  login" runs `aisw add claude <name> --from-live`. Names: `[A-Za-z0-9_-]{1,32}`.
+- Keys: Up/Down move, Enter switches, Esc closes (not while the dialog is busy).
+
+## Built from
+
+- `layouts/main-claude.json`: `layout.clone main`, with the `tabs` block's mod set to
+  `tabs-claude`.
+- `mods/tabs-claude`: `mod.clone tabs`, plus `claude-chip.js` (`loadClaudeAccount`,
+  `claudeChip`), a 15s `cx.timer.every` poll in `init`, and
+  `.child(claudeChip(t, this.claude))` before the window buttons.
+- `mods/claude-account`: `main.js` picks a view from `props().view`: `dialog.js`
+  (default), `menu.js` (`"menu"`, opened with `openOverlay({kind: "popup"})`),
+  `runner.js` (`"run"`, `openOverlay({kind: "window", key: "claude-account-run"})`).
+  `lib.js` wraps aisw and the nushell script; `performSwitch` does the whole switch.
+  `mod.json` adds the palette entry.
+- `mods/claude-account/scripts/claudes.nu`: `list` and `restart <terminal>`, JSON out,
+  `{"error"}` and exit 1 on failure. The mod passes `--terminals '<json>'` from
+  `terminals()` to skip one `hc get` per terminal.
+- `herdr` functions: `exec`, `terminals`, `focused`, `agents`, `openOverlay`,
+  `closeOverlay`, `notify`, `run`, `shared`, `setShared`, `readTextFile`, `home`,
+  `appHome`, `checking`.
+- Programs: `aisw`, `nu`, `hc`, `herdr-app`, `claude`.
+
+## Watch out
+
+- Mods can't import files from another mod's folder, so the chip reads the account
+  files itself instead of importing `claude-account/lib.js`.
+- A popup's tasks are cancelled when it closes; the switch runs in a `window`
+  overlay so it survives the menu closing.
+- `hc send` from inside a herdr terminal wraps the text as `<hc from="tN">…</hc>`;
+  `claudes.nu` hides `HC_TERMINAL_ID` and `HC_SCOPE` before sending.
+- `hc ls --json` has no pids; `hc get` per terminal does, but costs about 160ms each.
+- nushell: `mut x = null` infers type nothing; declare `mut x: any = null`.
+- aisw ignores `HOME`/`USERPROFILE` on Windows: don't try to sandbox `aisw use` that way,
+  it writes the real `~/.claude`.
+- On Windows Herdr starts agents inside `pwsh -NoExit -Command`; terminals' first
+  argv is then pwsh, which counts as a shell.
+- Flags with path values are dropped on restart: `ps` loses quoting.
+- Only this machine's Claude sessions are found.
+
+## Done when
+
+- `herdr-app check` passes for `claude-account` and `tabs-claude`.
+- The chip shows the current aisw profile name next to the window buttons.
+- `nu claudes.nu list` lists every Claude running in a herdr terminal with the
+  right session id.
+- `nu claudes.nu restart <t>` on a Claude started with `--model haiku` brings back
+  the same conversation in the same terminal, on a new pid, still with
+  `--model haiku`.
+- Picking another account in the chip's menu with "This terminal" changes
+  `~/.claude.json`'s email, resumes the focused Claude, and the chip shows the new
+  name.
