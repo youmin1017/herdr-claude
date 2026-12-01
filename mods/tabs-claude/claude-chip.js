@@ -6,7 +6,7 @@
 
 import { div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { home, readTextFile, openOverlay, focused, shared } from "herdr";
+import { home, readTextFile, openOverlay, focused, shared, setShared } from "herdr";
 
 async function readJson(path) {
   try {
@@ -17,25 +17,43 @@ async function readJson(path) {
   }
 }
 
-const USAGE_EVERY = 5 * 60 * 1000;
+// Shared with the claude-account mod: { [email]: { limits, at, error?, stale?, retryAt? } }.
+const CACHE_KEY = "claude-account.usage";
+const TTL = 5 * 60 * 1000;
+const LABELS = { session: "5-hour", weekly_all: "Weekly", weekly_opus: "Weekly Opus", weekly_sonnet: "Weekly Sonnet" };
 
-/** The live account's 5-hour usage in percent, or null. */
-async function sessionUsage() {
+/** The live account's cached usage, fetched (and cached for the other views) when it's
+ *  older than 5 minutes. */
+async function liveUsage(email) {
+  const key = email.toLowerCase();
+  const old = (shared(CACHE_KEY) ?? {})[key];
+  const now = Date.now();
+  if (old?.retryAt > now || (old?.at && now - old.at < TTL)) return old;
   const token = (await readJson(`${home()}/.claude/.credentials.json`))?.claudeAiOauth?.accessToken;
-  if (!token) return null;
+  if (!token) return old;
   const r = await fetch("https://api.anthropic.com/api/oauth/usage", {
     headers: { Authorization: `Bearer ${token}`, "anthropic-beta": "oauth-2025-04-20" },
   });
-  if (!r.ok) return null;
-  const j = await r.json();
-  const session = (j?.limits ?? []).find((l) => l.kind === "session");
-  const p = session?.percent ?? j?.five_hour?.utilization;
-  return typeof p === "number" ? p : null;
+  let entry;
+  if (r.ok) {
+    const j = await r.json();
+    const limits = Array.isArray(j?.limits) && j.limits.length
+      ? j.limits.map((l) => ({ label: LABELS[l.kind] ?? l.kind, percent: Number(l.percent ?? 0), resets: l.resets_at ?? null }))
+      : [["five_hour", "5-hour"], ["seven_day", "Weekly"]].filter(([k]) => j?.[k])
+        .map(([k, label]) => ({ label, percent: Number(j[k].utilization ?? 0), resets: j[k].resets_at ?? null }));
+    entry = { limits, at: now };
+  } else if (r.status === 429) {
+    entry = { ...(old ?? { limits: [], error: "Rate limited by the usage API" }), stale: Boolean(old?.limits?.length), retryAt: now + 10 * 60 * 1000, at: old?.at ?? now };
+  } else {
+    entry = { limits: old?.limits ?? [], at: now, error: `HTTP ${r.status}` };
+  }
+  setShared(CACHE_KEY, { ...(shared(CACHE_KEY) ?? {}), [key]: entry });
+  return entry;
 }
 
-/** { name, email, at, usage, usageAt }: the live login, its aisw profile name if any,
- *  and its 5-hour usage (fetched at most every 5 minutes, or when the account changes). */
-export async function loadClaudeAccount(prev) {
+/** { name, email, at }: the live login and its aisw profile name, if any. Also keeps
+ *  its usage cache fresh. */
+export async function loadClaudeAccount() {
   // Forward slashes work on Windows too.
   const email = (await readJson(`${home()}/.claude.json`))?.oauthAccount?.emailAddress ?? null;
   const cfg = await readJson(`${home()}/.aisw/config.json`);
@@ -44,9 +62,8 @@ export async function loadClaudeAccount(prev) {
     const acct = await readJson(`${home()}/.aisw/profiles/claude/${n}/oauth-account.json`);
     if (email && acct?.emailAddress?.toLowerCase() === email.toLowerCase()) { name = n; break; }
   }
-  const fresh = prev && prev.email === email && Date.now() - (prev.usageAt ?? 0) < USAGE_EVERY;
-  const usage = fresh ? prev.usage : await sessionUsage().catch(() => null);
-  return { name, email, at: Date.now(), usage, usageAt: fresh ? prev.usageAt : Date.now() };
+  if (email) await liveUsage(email).catch(() => null);
+  return { name, email, at: Date.now() };
 }
 
 export function claudeChip(t, polled) {
@@ -54,8 +71,8 @@ export function claudeChip(t, polled) {
   const recent = shared("claude-account.current");
   const s = recent && (!polled || recent.at > polled.at) ? recent : polled;
   const text = s?.name ?? s?.email?.split("@")[0] ?? "Claude";
-  // Usage belongs to the polled account; hide it while a just-switched one shows.
-  const usage = s === polled ? polled?.usage : null;
+  const session = s?.email ? (shared(CACHE_KEY) ?? {})[s.email.toLowerCase()]?.limits?.find((l) => l.label === "5-hour") : null;
+  const usage = session?.percent;
   const usageColor = usage >= 90 ? t.blocked : usage >= 70 ? t.working : t.dim;
   return h_flex().id("claude-account-chip").h(26).max_w(220).px(8).gap(6).flex_none().items_center().rounded(6)
     .text_size(12).bg(t.chrome).text_color(t.muted)

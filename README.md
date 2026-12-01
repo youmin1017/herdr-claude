@@ -60,10 +60,17 @@ The palette also has **Claude: Switch account** for the full dialog.
 
 ## Usage
 
-- The chip shows the logged-in account's 5-hour usage (checked every 5 minutes).
-- The menu shows `5h` and `7d` usage next to every account.
-- **Show usage…** opens a window with each account's limits as bars, with their
-  reset times, refreshed every minute.
+- The chip shows the logged-in account's 5-hour usage.
+- The menu shows `5h` (the 5-hour session limit) and `wk` (the weekly, 7-day limit)
+  next to every account.
+- **Show usage** pins a panel to the top right of the work area, under the chip,
+  with each account's limits as bars and their reset times. The × or **Hide usage**
+  hides it.
+
+Usage is cached in Herdr's shared state (percents and reset times only, no tokens),
+shared by the chip, menu and panel: each account is fetched at most every 5 minutes,
+a manual refresh at most every 30 seconds, and a rate limit (HTTP 429) keeps the
+last numbers, marked stale, and waits 10 minutes.
 
 It's the same data as Claude Code's `/usage`, from Anthropic's OAuth usage endpoint.
 The logged-in account uses `~/.claude/.credentials.json`; the others use aisw's

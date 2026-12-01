@@ -23,16 +23,19 @@ Usage window.
   - "Claude account" (11px, dim) over the logged-in email (11.5px, muted).
   - One 40px row per aisw profile: a 14px check in `done` on the current account,
     the name (12.8px, medium) over the email (11px, muted), and on the right
-    `5h 8%  7d 94%` (10.5px, colored like the chip; "…" while loading, "usage n/a"
-    on error). The keyboard row is `selected`, hover is `hover`.
+    `5h 8%  wk 94%` (10.5px, colored like the chip; "…" while loading, "usage n/a"
+    on error, "rate limited" while backing off). The keyboard row is `selected`, hover is `hover`.
   - "After switching" and a three-part segmented control: No restart (default),
     Restart this, Restart all; one line of explanation under it.
-  - "Show usage…" with a clock icon, and "Manage accounts…" with a settings icon.
-- "Show usage…" opens a 420px window (sized to its content): "Claude usage" with a
-  refresh icon and Close; one card per account (surface, 8px radius, accent border on
+  - "Show usage" / "Hide usage" with a clock icon, and "Manage accounts…" with a
+    settings icon.
+- The Usage panel is a floating block on `work-body` (`edge: "top"`, `align: "end"`),
+  340px wide, shown while shared `"claude-account.usage.shown"` is true (it renders an
+  empty `div()` otherwise): "Claude usage" with refresh and × icons; one card per account (surface, 8px radius, accent border on
   the active one, "Active" pill) with a row per limit: label, "resets in 4h 25m",
   the percent, and a 5px bar under it (accent, `working` from 70%, `blocked` from
-  90%); a footnote that the data is from the usage API.
+  90%), and "stale" in `working` when the numbers are old; a footnote "Updated 3m ago ·
+  cached 5 min".
 - Picking an account opens a 440x190 window: a spinner (`working`) and
   "Switching Claude to "<name>"", the last five progress lines, and a note that
   running Claude sessions are stopped with Ctrl+C and resumed. On success a check
@@ -76,8 +79,10 @@ Usage window.
   `resets_at`) is used, else `five_hour` / `seven_day` `utilization`. The logged-in
   account's token comes from `~/.claude/.credentials.json`, the others' from
   `~/.aisw/profiles/claude/<name>/.credentials.json`; expired tokens are reported,
-  never refreshed. The chip refetches every 5 minutes or when the account changes;
-  the Usage window every minute; the menu once when it opens.
+  never refreshed. All views share the cache in shared `"claude-account.usage"`
+  (`{ [email]: { limits, at, error?, stale?, retryAt? } }`): an entry is refetched
+  when older than 5 minutes (30 seconds on a manual refresh); HTTP 429 keeps the old
+  limits with `stale` and sets `retryAt` 10 minutes ahead.
 - "Log in new account" opens a tab running `aisw add claude <name>`; "Save current
   login" runs `aisw add claude <name> --from-live`. Names: `[A-Za-z0-9_-]{1,32}`.
 - Keys: Up/Down move, Enter switches, Esc closes (not while the dialog is busy).
@@ -92,7 +97,7 @@ Usage window.
 - `mods/claude-account`: `main.js` picks a view from `props().view`: `dialog.js`
   (default), `menu.js` (`"menu"`, opened with `openOverlay({kind: "popup"})`),
   `runner.js` (`"run"`, `openOverlay({kind: "window", key: "claude-account-run"})`),
-  `usageview.js` (`"usage"`, `openOverlay({kind: "window", key: "claude-account-usage"})`).
+  `usageview.js` (`"usage"`, the floating panel; `toggleUsage()` flips its shared flag).
   `usage.js` fetches usage and draws the badges and bars.
   `lib.js` wraps aisw and the nushell script; `performSwitch` does the whole switch.
   `mod.json` adds the palette entry.
@@ -120,7 +125,9 @@ Usage window.
   herdr-core's `shell` says; terminals' first argv is then pwsh, which counts as a shell.
 - Flags with path values are dropped on restart: `ps` loses quoting.
 - Only this machine's Claude sessions are found.
-- The usage endpoint is undocumented; `percent` is 0 to 100.
+- The usage endpoint is undocumented and rate limited (it answered 429 after a few
+  dozen requests while testing); `percent` is 0 to 100. Cache it.
+- A floating mod that renders an empty `div()` leaves no frame.
 - `fetch` in mods takes `headers`; width strings like `"42%"` work for the bars.
 
 ## Done when

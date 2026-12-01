@@ -33,7 +33,7 @@ export default class Tabs extends View {
     this.pressed = null;
     // The Claude account chip: poll the live login gently (it changes on switches and /login).
     this.claude = null;
-    const poll = (cx) => cx.spawn(async (cx) => { this.claude = await loadClaudeAccount(this.claude).catch(() => this.claude); cx.notify(); });
+    const poll = (cx) => cx.spawn(async (cx) => { this.claude = await loadClaudeAccount().catch(() => this.claude); cx.notify(); });
     if (!checking()) { poll(cx); cx.timer.every(15000, poll); }
     this.scroll = ScrollHandle.new();
     try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
