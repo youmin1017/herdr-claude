@@ -5,7 +5,7 @@ working in the same conversations. A chip at the top right shows the account Cla
 Code is logged in as; click it and pick another account. Running Claude Code
 re-reads its credentials file, so every running Claude uses the new account from its
 next request, with no restart. Restarting with `claude --resume <session>` is there
-when you want it.
+when you want it. The chip and menu also show each account's plan usage.
 
 ![Claude account switcher](preview.png)
 
@@ -58,6 +58,19 @@ OAuth refresh tokens rotate and an old copy may no longer work.
 
 The palette also has **Claude: Switch account** for the full dialog.
 
+## Usage
+
+- The chip shows the logged-in account's 5-hour usage (checked every 5 minutes).
+- The menu shows `5h` and `7d` usage next to every account.
+- **Show usage…** opens a window with each account's limits as bars, with their
+  reset times, refreshed every minute.
+
+It's the same data as Claude Code's `/usage`, from Anthropic's OAuth usage endpoint.
+The logged-in account uses `~/.claude/.credentials.json`; the others use aisw's
+stored copy, so an account whose stored token has expired shows "Token expired"
+until you switch to it once. Tokens are sent only to `api.anthropic.com`.
+70% and up shows in the `working` color, 90% and up in `blocked`.
+
 ## Command line
 
 The process work is a nushell script you can run yourself:
@@ -77,6 +90,8 @@ nu mods/claude-account/scripts/claudes.nu restart t29   # stop the Claude in t29
   drop quotes, so path flags such as `--add-dir` are left out.
 - Only Claude sessions on the machine running the Herdr app are found; remote
   machines added with `hc machine` aren't handled yet.
+- Usage comes from an endpoint Claude Code uses but Anthropic doesn't document; it
+  may change.
 - `tabs-claude` and `main-claude` are clones of Herdr's own tab bar and layout, so
   they don't get Herdr's updates to those.
 

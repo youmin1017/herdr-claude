@@ -4,7 +4,8 @@ Herdr's default window with a Claude account chip at the right end of the tab ba
 just left of the window buttons. It names the account Claude Code is logged in as;
 clicking it lists the saved accounts, and picking one switches Claude Code to it.
 Running Claude sessions pick up the new account on their next request; restarting
-them with `--resume` is optional.
+them with `--resume` is optional. Plan usage shows on the chip, in the menu and in a
+Usage window.
 
 ![Claude account switcher](preview.png)
 
@@ -15,16 +16,23 @@ them with `--resume` is optional.
 - Tab bar, right end, before minimize/maximize/close: a 26px-high chip, 8px side
   padding, 6px radius, chrome background, muted 12px text: the Claude icon
   (`icons/claude.svg`, 14px), the aisw profile name (else the email's local part,
-  else "Claude"), truncated at 200px, and a 12px chevron-down in dim. Hover: hover
+  else "Claude"), the account's 5-hour usage as `13%` (11px; dim, `working` from 70%,
+  `blocked` from 90%), truncated at 220px, and a 12px chevron-down in dim. Hover: hover
   background, foreground text.
 - Clicking it opens a 300px popup at the pointer:
   - "Claude account" (11px, dim) over the logged-in email (11.5px, muted).
   - One 40px row per aisw profile: a 14px check in `done` on the current account,
-    the name (12.8px, medium) over the email (11px, muted). The keyboard row is
-    `selected`, hover is `hover`.
+    the name (12.8px, medium) over the email (11px, muted), and on the right
+    `5h 8%  7d 94%` (10.5px, colored like the chip; "…" while loading, "usage n/a"
+    on error). The keyboard row is `selected`, hover is `hover`.
   - "After switching" and a three-part segmented control: No restart (default),
     Restart this, Restart all; one line of explanation under it.
-  - "Manage accounts…" with a settings icon.
+  - "Show usage…" with a clock icon, and "Manage accounts…" with a settings icon.
+- "Show usage…" opens a 420px window (sized to its content): "Claude usage" with a
+  refresh icon and Close; one card per account (surface, 8px radius, accent border on
+  the active one, "Active" pill) with a row per limit: label, "resets in 4h 25m",
+  the percent, and a 5px bar under it (accent, `working` from 70%, `blocked` from
+  90%); a footnote that the data is from the usage API.
 - Picking an account opens a 440x190 window: a spinner (`working`) and
   "Switching Claude to "<name>"", the last five progress lines, and a note that
   running Claude sessions are stopped with Ctrl+C and resumed. On success a check
@@ -62,6 +70,14 @@ them with `--resume` is optional.
      twice, up to three rounds, polling the pid every 500ms; then
      `hc send <t> "claude <kept flags> --resume <session>"` when the terminal runs a
      shell, else `herdr-app do tab.new` with that argv in the same space and folder.
+- Usage: `GET https://api.anthropic.com/api/oauth/usage` with `Authorization: Bearer
+  <access token>` and `anthropic-beta: oauth-2025-04-20`. Its `limits` list
+  (`kind` session / weekly_all / weekly_opus / weekly_sonnet, `percent`,
+  `resets_at`) is used, else `five_hour` / `seven_day` `utilization`. The logged-in
+  account's token comes from `~/.claude/.credentials.json`, the others' from
+  `~/.aisw/profiles/claude/<name>/.credentials.json`; expired tokens are reported,
+  never refreshed. The chip refetches every 5 minutes or when the account changes;
+  the Usage window every minute; the menu once when it opens.
 - "Log in new account" opens a tab running `aisw add claude <name>`; "Save current
   login" runs `aisw add claude <name> --from-live`. Names: `[A-Za-z0-9_-]{1,32}`.
 - Keys: Up/Down move, Enter switches, Esc closes (not while the dialog is busy).
@@ -75,7 +91,9 @@ them with `--resume` is optional.
   `.child(claudeChip(t, this.claude))` before the window buttons.
 - `mods/claude-account`: `main.js` picks a view from `props().view`: `dialog.js`
   (default), `menu.js` (`"menu"`, opened with `openOverlay({kind: "popup"})`),
-  `runner.js` (`"run"`, `openOverlay({kind: "window", key: "claude-account-run"})`).
+  `runner.js` (`"run"`, `openOverlay({kind: "window", key: "claude-account-run"})`),
+  `usageview.js` (`"usage"`, `openOverlay({kind: "window", key: "claude-account-usage"})`).
+  `usage.js` fetches usage and draws the badges and bars.
   `lib.js` wraps aisw and the nushell script; `performSwitch` does the whole switch.
   `mod.json` adds the palette entry.
 - `mods/claude-account/scripts/claudes.nu`: `list` and `restart <terminal>`, JSON out,
@@ -102,11 +120,15 @@ them with `--resume` is optional.
   herdr-core's `shell` says; terminals' first argv is then pwsh, which counts as a shell.
 - Flags with path values are dropped on restart: `ps` loses quoting.
 - Only this machine's Claude sessions are found.
+- The usage endpoint is undocumented; `percent` is 0 to 100.
+- `fetch` in mods takes `headers`; width strings like `"42%"` work for the bars.
 
 ## Done when
 
 - `herdr-app check` passes for `claude-account` and `tabs-claude`.
 - The chip shows the current aisw profile name next to the window buttons.
+- The chip shows a percent and the Usage window shows a bar per limit for each
+  account with a valid token, matching Claude Code's `/usage`.
 - `nu claudes.nu list` lists every Claude running in a herdr terminal with the
   right session id.
 - `nu claudes.nu restart <t>` on a Claude started with `--model haiku` brings back

@@ -3,8 +3,9 @@
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { props, closeOverlay, theme, focused, agents, notify, run, checking } from "herdr";
+import { props, closeOverlay, openOverlay, theme, focused, agents, notify, run, checking } from "herdr";
 import { NAME_RE, aisw, liveAccount, loadProfiles, profileOfLive, findClaudes, performSwitch } from "./lib.js";
+import { usageWindowSpec } from "./usageview.js";
 
 const ICON = (n) => `mods/workspace-chrome/${n}.svg`;
 
@@ -206,6 +207,8 @@ export class Dialog {
       .child(body)
       .child(status)
       .child(h_flex().pt(6).gap(8).justify_end()
+        .child(button("show-usage", "Show usage", false, true, () => openOverlay(usageWindowSpec())))
+        .child(div().flex_1())
         .child(button("cancel", "Cancel", false, !this.busy, () => this.close()))
         .child(button("switch", this.busy ? "Switching…" : selected ? `Switch to ${selected.name}` : "Switch", true,
           Boolean(selected) && !this.busy && !this.loading, (_e, cx) => this.doSwitch(cx))));

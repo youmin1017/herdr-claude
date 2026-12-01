@@ -6,6 +6,8 @@ import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, openOverlay, theme, focused, run, shared, setShared, checking } from "herdr";
 import { liveAccount, loadProfiles, profileOfLive } from "./lib.js";
+import { usageFor, usageBadge } from "./usage.js";
+import { usageWindowSpec } from "./usageview.js";
 
 const ICON = (n) => `mods/workspace-chrome/${n}.svg`;
 // Running Claude Code re-reads its credentials file, so a switch needs no restart.
@@ -26,6 +28,7 @@ export class Menu {
     this.at = 0;
     this.loading = true;
     this.error = null;
+    this.usage = {};
     if (checking()) { this.loading = false; return; }
     cx.spawn(async (cx) => {
       try {
@@ -38,6 +41,9 @@ export class Menu {
         this.error = String(e?.message ?? e);
       }
       this.loading = false;
+      cx.notify();
+      // Usage comes after the list so the menu shows at once.
+      this.usage = await usageFor(this.profiles, this.live);
       cx.notify();
     });
   }
@@ -58,6 +64,11 @@ export class Menu {
       height: 190,
       props: { view: "run", profile: p.name, mode: this.mode(), origin: this.origin },
     });
+  }
+
+  showUsage() {
+    closeOverlay(props()?.overlay);
+    openOverlay(usageWindowSpec());
   }
 
   manage() {
@@ -90,7 +101,8 @@ export class Menu {
         .child(div().w(14).flex_none().child(on ? svg(ICON("check")).size(14).text_color(t.done) : ""))
         .child(v_flex().flex_1().min_w(0)
           .child(div().text_size(12.8).font_medium().text_color(t.foreground).truncate().child(p.label ? `${p.name} · ${p.label}` : p.name))
-          .child(div().text_size(11).text_color(t.muted).truncate().child(p.email ?? p.auth ?? "")));
+          .child(div().text_size(11).text_color(t.muted).truncate().child(p.email ?? p.auth ?? "")))
+        .child(usageBadge(t, this.usage[p.name]));
     };
 
     const segment = ([id, label, hint]) =>
@@ -121,6 +133,9 @@ export class Menu {
         .child(div().text_size(10.5).text_color(t.dim).truncate().child(
           MODES.find(([id]) => id === mode)[2] + (mode === "this" && this.origin ? ` (${this.origin})` : ""))))
       .child(div().mx(6).my(2).h(1).bg(t.border))
+      .child(h_flex().id("show-usage").h(30).px(8).gap(8).items_center().rounded(7).cursor_pointer().text_size(12.5)
+        .hover((s) => s.bg(t.hover)).on_click(() => this.showUsage())
+        .child(svg(ICON("clock")).size(14).text_color(t.muted)).child("Show usage…"))
       .child(h_flex().id("manage").h(30).px(8).gap(8).items_center().rounded(7).cursor_pointer().text_size(12.5)
         .hover((s) => s.bg(t.hover)).on_click(() => this.manage())
         .child(svg(ICON("settings")).size(14).text_color(t.muted)).child("Manage accounts…"));
