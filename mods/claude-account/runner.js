@@ -20,7 +20,7 @@ export class Runner {
         this.done = true;
         this.log.push(n ? `Done, resumed ${n} Claude session${n > 1 ? "s" : ""}` : "Done");
         cx.notify();
-        notify({ title: `Claude account: ${profile}`, body: n ? `Resumed ${n} Claude session${n > 1 ? "s" : ""}` : "Claude sessions started from now on use this account", level: "success" });
+        notify({ title: `Claude account: ${profile}`, body: n ? `Resumed ${n} Claude session${n > 1 ? "s" : ""}` : "Running Claude sessions use it from their next request", level: "success" });
         await cx.sleep(1200);
         closeOverlay(props()?.overlay);
       } catch (e) {
@@ -46,6 +46,8 @@ export class Runner {
       .child(v_flex().flex_1().min_h(0).gap(2).text_size(11.5)
         .children(this.log.slice(-5).map((l) => div().text_color(t.muted).truncate().child(l)))
         .when(Boolean(this.error), (el) => el.child(div().text_color(t.blocked).child(this.error))))
-      .when(running, (el) => el.child(div().text_size(10.5).text_color(t.dim).child("Running Claude sessions are stopped with Ctrl+C, then resumed with --resume")));
+      .when(running, (el) => el.child(div().text_size(10.5).text_color(t.dim).child(p.mode === "none"
+        ? "Running Claude sessions pick up the new account on their next request"
+        : "Chosen Claude sessions are stopped with Ctrl+C, then resumed with --resume")));
   }
 }

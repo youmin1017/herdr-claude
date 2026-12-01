@@ -110,8 +110,11 @@ export async function performSwitch({ profile, mode, origin }, cx, log) {
   const { profiles } = await loadProfiles();
   const chosen = profiles.find((p) => p.name === profile);
   if (!chosen) throw new Error(`No profile named "${profile}"`);
-  log("Finding running Claude sessions…");
-  const targets = pickTargets(await findClaudes(), mode, origin);
+  let targets = [];
+  if (mode === "this" || mode === "all") {
+    log("Finding running Claude sessions…");
+    targets = pickTargets(await findClaudes(), mode, origin);
+  }
   log("Saving the current login's latest credentials…");
   const synced = await syncLive(profiles);
   if (synced) log(`Updated profile "${synced}"`);

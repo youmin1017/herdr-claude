@@ -13,7 +13,7 @@ export class Dialog {
     this.handle = cx.focus_handle();
     this.handle.focus();
     this.at = 0;
-    this.mode = null; // "this" | "all" | "none"
+    this.mode = "none"; // "none" | "this" | "all"
     this.busy = false;
     this.loading = true;
     this.error = null;
@@ -40,7 +40,6 @@ export class Dialog {
         const current = profileOfLive(profiles, live);
         const i = profiles.findIndex((p) => p !== current);
         this.at = Math.max(0, Math.min(this.at || (i < 0 ? 0 : i), profiles.length - 1));
-        if (!this.mode) this.mode = this.here() ? "this" : claudes.length ? "all" : "none";
         this.error = null;
       } catch (e) {
         this.error = String(e?.message ?? e);
@@ -131,7 +130,6 @@ export class Dialog {
     const t = theme();
     const current = profileOfLive(this.profiles, this.live);
     const here = this.here();
-    const others = this.claudes.filter((c) => !this.targets().includes(c));
     const where = (c) => {
       const a = agents().find((x) => x.address === c.terminal);
       return a ? `${a.space_name} / ${a.tab_name}` : c.cwd ?? "";
@@ -179,16 +177,12 @@ export class Dialog {
           .child("No aisw profiles yet. Type a name below, then Save current login or Log in new account."));
       body.children(this.profiles.map(profileRow));
 
-      body.child(section("After switching, resume"));
-      body.child(modeRow("this", "This terminal", here ? `${here.terminal} · ${where(here)} · ${here.session.slice(0, 8)}` : "No Claude in the focused terminal", Boolean(here)));
-      body.child(modeRow("all", `All Claude sessions (${this.claudes.length})`, this.claudes.map((c) => c.terminal).join(", "), this.claudes.length > 0));
-      body.child(modeRow("none", "Switch only", "Only Claude sessions started later use the new account", true));
-      if (others.length && this.mode !== "none")
-        body.child(div().px(10).pt(4).text_size(11.5).text_color(t.blocked)
-          .child(`${others.length} other Claude session${others.length > 1 ? "s" : ""} (${others.map((c) => c.terminal).join(", ")}) won't restart. They share the same credentials file and may write the old account back when they refresh their token.`));
-      if (this.mode === "none" && this.claudes.length)
-        body.child(div().px(10).pt(4).text_size(11.5).text_color(t.blocked)
-          .child("Running Claude sessions won't restart and may write the old account back when they refresh their token."));
+      body.child(section("After switching"));
+      body.child(modeRow("none", "No restart", `Running Claude sessions (${this.claudes.length}) use the new account on their next request`, true));
+      body.child(modeRow("this", "Restart this terminal", here ? `${here.terminal} · ${where(here)} · ${here.session.slice(0, 8)}` : "No Claude in the focused terminal", Boolean(here)));
+      body.child(modeRow("all", `Restart all (${this.claudes.length})`, this.claudes.map((c) => c.terminal).join(", "), this.claudes.length > 0));
+      body.child(div().px(10).pt(4).text_size(11.5).text_color(t.dim)
+        .child("Every Claude shares one credentials file and re-reads it, so all of them switch together. Restart only for what Claude loads at start, such as claude.ai connectors."));
 
       body.child(section("Add an account"));
       body.child(h_flex().gap(8).items_center()

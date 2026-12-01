@@ -2,9 +2,10 @@
 
 Switch the Claude Code account from the [Herdr](https://herdr.dev) tab bar and keep
 working in the same conversations. A chip at the top right shows the account Claude
-Code is logged in as; click it, pick another account, and the Claude sessions you
-choose are stopped and started again with `claude --resume <session>` on the new
-account.
+Code is logged in as; click it and pick another account. Running Claude Code
+re-reads its credentials file, so every running Claude uses the new account from its
+next request, with no restart. Restarting with `claude --resume <session>` is there
+when you want it.
 
 ![Claude account switcher](preview.png)
 
@@ -40,14 +41,17 @@ Then add your accounts: chip > **Manage accounts…**
 
 ## Use
 
-Click the chip, then an account. **After switching, resume** chooses which Claude
-sessions restart on the new account:
+Click the chip, then an account. **After switching** chooses whether Claude
+sessions restart too:
 
 | Option | What happens |
 |---|---|
-| This terminal | The Claude in the focused terminal is resumed |
-| All | Every Claude running in Herdr's terminals is resumed |
-| None | Only the account changes; Claude sessions started later use it |
+| No restart (default) | Every running Claude uses the new account on its next request |
+| Restart this | The Claude in the focused terminal is also stopped and resumed |
+| Restart all | Every Claude running in Herdr's terminals is stopped and resumed |
+
+Restarting is only needed for what Claude Code loads once at start, such as
+claude.ai connectors.
 
 Before switching it saves the current login back into its aisw profile, since
 OAuth refresh tokens rotate and an old copy may no longer work.
@@ -63,21 +67,11 @@ nu mods/claude-account/scripts/claudes.nu list          # Claude sessions in her
 nu mods/claude-account/scripts/claudes.nu restart t29   # stop the Claude in t29 and resume it
 ```
 
-## Start Claude in nushell (Windows)
-
-On Windows, Herdr starts agents from the + menu inside PowerShell. To get nushell
-there instead, add this to `~/.config/herdr-app/programs.json`:
-
-```json
-{ "programs": { "claude": { "run": ["nu", "-e", "claude"] } } }
-```
-
 ## Caveats
 
-- Credentials live in one shared file. Claude sessions you don't restart keep the
-  old account in memory and may write it back when they refresh their token, so
-  **All** is the safest option.
-- A Claude in the middle of a turn is interrupted.
+- Credentials live in one shared file, so all Claude sessions switch together;
+  one account per terminal isn't possible this way.
+- Restarting interrupts a Claude in the middle of a turn.
 - Only flags without paths survive a restart (`--model`, `--permission-mode`,
   `--effort`, `--agent`, `--dangerously-skip-permissions`, ...). Process listings
   drop quotes, so path flags such as `--add-dir` are left out.

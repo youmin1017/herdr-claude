@@ -2,8 +2,9 @@
 
 Herdr's default window with a Claude account chip at the right end of the tab bar,
 just left of the window buttons. It names the account Claude Code is logged in as;
-clicking it lists the saved accounts, and picking one switches Claude Code to it and
-resumes the chosen Claude sessions in the same conversations.
+clicking it lists the saved accounts, and picking one switches Claude Code to it.
+Running Claude sessions pick up the new account on their next request; restarting
+them with `--resume` is optional.
 
 ![Claude account switcher](preview.png)
 
@@ -21,8 +22,8 @@ resumes the chosen Claude sessions in the same conversations.
   - One 40px row per aisw profile: a 14px check in `done` on the current account,
     the name (12.8px, medium) over the email (11px, muted). The keyboard row is
     `selected`, hover is `hover`.
-  - "After switching, resume" and a three-part segmented control: This terminal,
-    All, None; one line of explanation under it.
+  - "After switching" and a three-part segmented control: No restart (default),
+    Restart this, Restart all; one line of explanation under it.
   - "Manage accounts…" with a settings icon.
 - Picking an account opens a 440x190 window: a spinner (`working`) and
   "Switching Claude to "<name>"", the last five progress lines, and a note that
@@ -42,17 +43,22 @@ resumes the chosen Claude sessions in the same conversations.
   against `~/.aisw/profiles/claude/<name>/oauth-account.json` every 15 seconds.
   Right after a switch it shows shared `"claude-account.current"` until the next
   poll.
-- The resume choice is shared `"claude-account.mode"`: `this` (default), `all`,
-  `none`.
+- The restart choice is shared `"claude-account.restart"`: `none` (default),
+  `this`, `all`.
+- Running Claude Code re-reads `~/.claude/.credentials.json` when it changes, so
+  `aisw use` alone switches every running session. Tested: with a private
+  `CLAUDE_CONFIG_DIR`, an invalid token written under a running Claude gave
+  "Login expired" on the next prompt, and another account's valid token then made
+  the same process answer again.
 - A switch, in the run window:
   1. `aisw list claude --json` for the profiles.
-  2. `nu claudes.nu list` finds Claude sessions: each `~/.claude/sessions/<pid>.json`
+  2. Only when restarting, `nu claudes.nu list` finds Claude sessions: each `~/.claude/sessions/<pid>.json`
      with `kind: "interactive"` whose process is alive and named `claude*`; its
      parent chain (`ps -l`) reaches a herdr terminal's pid.
   3. The profile matching the live email is refreshed with
      `aisw add claude <name> --from-live --yes` (refresh tokens rotate).
   4. `aisw use claude <name> --state-mode shared`.
-  5. For each chosen session, `nu claudes.nu restart <terminal>`: `hc keys <t> ctrl+c`
+  5. When restarting, for each chosen session, `nu claudes.nu restart <terminal>`: `hc keys <t> ctrl+c`
      twice, up to three rounds, polling the pid every 500ms; then
      `hc send <t> "claude <kept flags> --resume <session>"` when the terminal runs a
      shell, else `herdr-app do tab.new` with that argv in the same space and folder.
@@ -92,8 +98,8 @@ resumes the chosen Claude sessions in the same conversations.
 - nushell: `mut x = null` infers type nothing; declare `mut x: any = null`.
 - aisw ignores `HOME`/`USERPROFILE` on Windows: don't try to sandbox `aisw use` that way,
   it writes the real `~/.claude`.
-- On Windows Herdr starts agents inside `pwsh -NoExit -Command`; terminals' first
-  argv is then pwsh, which counts as a shell.
+- On Windows Herdr starts agents inside `pwsh -NoExit -Command`, whatever
+  herdr-core's `shell` says; terminals' first argv is then pwsh, which counts as a shell.
 - Flags with path values are dropped on restart: `ps` loses quoting.
 - Only this machine's Claude sessions are found.
 
@@ -106,6 +112,6 @@ resumes the chosen Claude sessions in the same conversations.
 - `nu claudes.nu restart <t>` on a Claude started with `--model haiku` brings back
   the same conversation in the same terminal, on a new pid, still with
   `--model haiku`.
-- Picking another account in the chip's menu with "This terminal" changes
-  `~/.claude.json`'s email, resumes the focused Claude, and the chip shows the new
-  name.
+- Picking another account in the chip's menu with "No restart" changes
+  `~/.claude.json`'s email, the chip shows the new name, and a running Claude's next
+  prompt is answered on the new account.

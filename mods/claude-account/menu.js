@@ -8,10 +8,12 @@ import { props, closeOverlay, openOverlay, theme, focused, run, shared, setShare
 import { liveAccount, loadProfiles, profileOfLive } from "./lib.js";
 
 const ICON = (n) => `mods/workspace-chrome/${n}.svg`;
+// Running Claude Code re-reads its credentials file, so a switch needs no restart.
+// Restarting is still offered for what Claude only loads at start (claude.ai connectors).
 const MODES = [
-  ["this", "This terminal", "Resume the Claude in the focused terminal"],
-  ["all", "All", "Resume every running Claude"],
-  ["none", "None", "Switch only; Claude sessions started later use it"],
+  ["none", "No restart", "Running Claude sessions use the new account on their next request"],
+  ["this", "Restart this", "Also restart and resume the Claude in the focused terminal"],
+  ["all", "Restart all", "Also restart and resume every running Claude"],
 ];
 
 export class Menu {
@@ -41,8 +43,8 @@ export class Menu {
   }
 
   mode() {
-    const m = shared("claude-account.mode");
-    return MODES.some(([id]) => id === m) ? m : "this";
+    const m = shared("claude-account.restart");
+    return MODES.some(([id]) => id === m) ? m : "none";
   }
 
   choose(p) {
@@ -96,7 +98,7 @@ export class Menu {
         .bg(mode === id ? t.raised : t.popover).text_color(mode === id ? t.foreground : t.muted)
         .when(mode === id, (el) => el.border_1().border_color(t.border))
         .hover((s) => s.text_color(t.foreground))
-        .on_click(() => setShared("claude-account.mode", id))
+        .on_click(() => setShared("claude-account.restart", id))
         .child(label);
 
     const list = v_flex().gap(1);
@@ -114,7 +116,7 @@ export class Menu {
       .child(list)
       .child(div().mx(6).my(2).h(1).bg(t.border))
       .child(v_flex().px(6).gap(4)
-        .child(div().text_size(11).text_color(t.dim).child("After switching, resume"))
+        .child(div().text_size(11).text_color(t.dim).child("After switching"))
         .child(h_flex().p(2).gap(2).rounded(7).bg(t.popover).border_1().border_color(t.input).children(MODES.map(segment)))
         .child(div().text_size(10.5).text_color(t.dim).truncate().child(
           MODES.find(([id]) => id === mode)[2] + (mode === "this" && this.origin ? ` (${this.origin})` : ""))))
