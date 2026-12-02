@@ -1,13 +1,15 @@
-// Claude account switching through aisw, and resuming the running Claude Code
-// sessions afterwards. Finding and restarting Claudes is scripts/claudes.nu
-// (nushell), so the same code runs on Windows and Linux.
+// Claude account switching, and resuming the running Claude Code sessions
+// afterwards. Both are nushell scripts, so the same code runs on Windows and
+// Linux: scripts/accounts.nu saves and switches logins (profiles in
+// ~/.ai-accounts/<provider>), scripts/claudes.nu finds and restarts Claudes.
 
 import { exec, home, appHome, readTextFile, terminals, setShared } from "herdr";
 
 export const NAME_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
-// Forward slashes work on Windows too.
-const aiswDir = () => `${home()}/.aisw`;
+// accounts.nu's provider key; profiles sit under ~/.ai-accounts/<PROVIDER>.
+const PROVIDER = "claude";
+const accountsDir = () => `${home()}/.ai-accounts`;
 
 async function readJson(path) {
   try {
@@ -18,14 +20,15 @@ async function readJson(path) {
   }
 }
 
-/** Runs aisw with JSON output. Resolves { ok, json, message }. */
-export async function aisw(args, timeout = 60000) {
-  const r = await exec("aisw", [...args, "--non-interactive", "--no-color", "--json"], { timeout });
+const script = (name) => `${appHome()}/mods/claude-account/scripts/${name}`;
+
+/** Runs a script in scripts/ with nushell and parses its JSON; {error} throws. */
+async function nu(name, args, timeout) {
+  const r = await exec("nu", ["--no-config-file", script(name), ...args], { timeout });
   let json = null;
   try { json = JSON.parse(r.stdout); } catch {}
-  const ok = r.code === 0 && (json?.ok ?? true);
-  const message = json?.error?.message ?? (r.stderr.trim() || r.stdout.trim() || `aisw exited ${r.code}`);
-  return { ok, json, message };
+  if (r.code !== 0 || json === null || json.error) throw new Error(json?.error ?? (r.stderr.trim() || `${name} exited ${r.code}`));
+  return json;
 }
 
 /** The account Claude Code is logged in as now (~/.claude.json). */
@@ -33,24 +36,24 @@ export async function liveAccount() {
   return (await readJson(`${home()}/.claude.json`))?.oauthAccount ?? null;
 }
 
-/** aisw's Claude profiles with the email each one belongs to. */
+/** Saved profiles with the email each one belongs to: [{ name, email, org }].
+ *  Read straight from the index accounts.nu keeps; no process needed. */
 export async function loadProfiles() {
-  const r = await aisw(["list", "claude"]);
-  if (!r.json?.claude) throw new Error(r.message);
-  const { active, profiles } = r.json.claude;
-  const out = [];
-  for (const p of profiles) {
-    const acct = await readJson(`${aiswDir()}/profiles/claude/${p.name}/oauth-account.json`);
-    out.push({
-      name: p.name,
-      label: p.label ?? null,
-      auth: p.auth,
-      email: acct?.emailAddress ?? null,
-      org: acct?.organizationName ?? null,
-      active: p.name === active,
-    });
-  }
-  return { active, profiles: out };
+  const idx = (await readJson(`${accountsDir()}/accounts.json`))?.[PROVIDER] ?? {};
+  const profiles = Object.entries(idx)
+    .map(([name, i]) => ({ name, email: i?.email ?? null, org: i?.org ?? null }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { profiles };
+}
+
+/** Saves the live login as `name`. */
+export async function saveLive(name) {
+  return nu("accounts.nu", ["save", PROVIDER, name], 30000);
+}
+
+/** The command a terminal tab runs to log a new account in and save it as `name`. */
+export function loginArgv(name) {
+  return ["nu", "--no-config-file", script("accounts.nu"), "login", PROVIDER, name];
 }
 
 const sameEmail = (a, b) => Boolean(a && b && a.toLowerCase() === b.toLowerCase());
@@ -60,18 +63,13 @@ export function profileOfLive(profiles, live) {
   return profiles.find((p) => sameEmail(p.email, live?.emailAddress)) ?? null;
 }
 
-/** Runs scripts/claudes.nu (nushell, Windows and Linux alike) and parses its JSON. */
+/** Runs scripts/claudes.nu with what the window already knows about terminals,
+ *  which saves the script a `hc get` each. */
 async function claudesNu(args, timeout = 30000) {
-  // What the window already knows about terminals saves the script a `hc get` each.
   const known = terminals()
     .filter((t) => t.state === "live" && !String(t.address).includes("/") && t.pid)
     .map(({ address, pid, argv, cwd, labels }) => ({ address, pid, argv, cwd, labels }));
-  const script = `${appHome()}/mods/claude-account/scripts/claudes.nu`;
-  const r = await exec("nu", ["--no-config-file", script, ...args, "--terminals", JSON.stringify(known)], { timeout });
-  let json = null;
-  try { json = JSON.parse(r.stdout); } catch {}
-  if (r.code !== 0 || json === null || json.error) throw new Error(json?.error ?? (r.stderr.trim() || `claudes.nu exited ${r.code}`));
-  return json;
+  return nu("claudes.nu", [...args, "--terminals", JSON.stringify(known)], timeout);
 }
 
 /** Interactive Claude Code sessions running in this computer's herdr terminals:
@@ -81,20 +79,17 @@ export async function findClaudes() {
 }
 
 /** Saves the live login back into its profile first: OAuth refresh tokens rotate,
- *  so the copy aisw took earlier may no longer work. */
+ *  so the copy saved earlier may no longer work. */
 export async function syncLive(profiles) {
   const live = await liveAccount();
   const p = profileOfLive(profiles, live);
   if (!p) return null;
-  const r = await aisw(["add", "claude", p.name, "--from-live", "--yes"]);
-  if (!r.ok) throw new Error(`Couldn't update ${p.name}'s credentials: ${r.message}`);
+  try { await saveLive(p.name); } catch (e) { throw new Error(`Couldn't update ${p.name}'s credentials: ${e.message}`); }
   return p.name;
 }
 
 export async function switchTo(name) {
-  const r = await aisw(["use", "claude", name, "--state-mode", "shared"]);
-  if (!r.ok) throw new Error(`aisw use failed: ${r.message}`);
-  return r.json;
+  try { return await nu("accounts.nu", ["use", PROVIDER, name], 30000); } catch (e) { throw new Error(`Switch failed: ${e.message}`); }
 }
 
 /** Which running Claudes a mode restarts: "this" (the one in `origin`), "all", "none". */
@@ -104,7 +99,7 @@ export function pickTargets(claudes, mode, origin) {
   return [];
 }
 
-/** The whole switch: save the live login, aisw use, resume the chosen Claudes.
+/** The whole switch: save the live login, switch, resume the chosen Claudes.
  *  Resolves with how many sessions were resumed. */
 export async function performSwitch({ profile, mode, origin }, cx, log) {
   const { profiles } = await loadProfiles();

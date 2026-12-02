@@ -1,4 +1,4 @@
-// Claude account switching (aisw). One mod, three views, picked by props().view:
+// Claude account switching (scripts/accounts.nu). One mod, three views, picked by props().view:
 //   (none)  the full dialog: manage and switch accounts (palette: "Claude: Switch account")
 //   "menu"  the tab bar chip's popup: click an account to switch; the Usage panel
 //           (each account's plan limits) sits on its left

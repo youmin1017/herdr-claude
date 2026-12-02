@@ -3,6 +3,6 @@
   "title": "Claude account",
   "overlay": { "kind": "dialog", "width": 560, "height": 520, "modal": true },
   "palette": [
-    { "title": "Claude: Switch account", "command": "mod.open", "args": { "name": "claude-account" }, "group": "Claude", "words": "claude account switch aisw login profile" }
+    { "title": "Claude: Switch account", "command": "mod.open", "args": { "name": "claude-account" }, "group": "Claude", "words": "claude account switch login profile" }
   ]
 }

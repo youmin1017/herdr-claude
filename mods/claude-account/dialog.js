@@ -4,7 +4,7 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { props, closeOverlay, theme, focused, agents, notify, run, checking } from "herdr";
-import { NAME_RE, aisw, liveAccount, loadProfiles, profileOfLive, findClaudes, performSwitch } from "./lib.js";
+import { NAME_RE, saveLive, loginArgv, liveAccount, loadProfiles, profileOfLive, findClaudes, performSwitch } from "./lib.js";
 
 const ICON = (n) => `mods/workspace-chrome/${n}.svg`;
 
@@ -99,10 +99,15 @@ export class Dialog {
     this.error = null;
     this.log = [`Saving the current login as "${name}"…`];
     cx.spawn(async (cx) => {
-      const r = await aisw(["add", "claude", name, "--from-live"]);
+      try {
+        await saveLive(name);
+        this.log.push("Saved");
+        this.input.set_value("");
+        this.newName = "";
+      } catch (e) {
+        this.error = String(e?.message ?? e);
+      }
       this.busy = false;
-      if (!r.ok) this.error = r.message;
-      else { this.log.push("Saved"); this.input.set_value(""); this.newName = ""; }
       this.reload(cx);
       cx.notify();
     });
@@ -112,7 +117,7 @@ export class Dialog {
     const name = this.newName;
     if (!NAME_RE.test(name) || this.busy) return;
     closeOverlay(props()?.overlay);
-    run("tab.new", { name: `aisw login ${name}`, argv: ["aisw", "add", "claude", name], focus: true });
+    run("tab.new", { name: `Claude login: ${name}`, argv: loginArgv(name), focus: true });
   }
 
   key(e, cx) {
@@ -152,8 +157,8 @@ export class Dialog {
         .on_click((_e, cx) => { this.at = i; cx.notify(); })
         .child(div().w(16).flex_none().child(i === this.at ? svg(ICON("chevron-right")).size(14).text_color(t.accent) : ""))
         .child(v_flex().flex_1().min_w(0)
-          .child(div().text_size(13).font_medium().text_color(t.foreground).truncate().child(p.label ? `${p.name} · ${p.label}` : p.name))
-          .child(div().text_size(11.5).text_color(t.muted).truncate().child([p.email, p.org].filter(Boolean).join(" · ") || p.auth || "")))
+          .child(div().text_size(13).font_medium().text_color(t.foreground).truncate().child(p.name))
+          .child(div().text_size(11.5).text_color(t.muted).truncate().child([p.email, p.org].filter(Boolean).join(" · "))))
         .when(p === current, (el) => el.child(
           h_flex().px(8).h(20).items_center().rounded(10).bg(t.raised).text_size(11).text_color(t.done).child("Active")));
 
@@ -169,12 +174,12 @@ export class Dialog {
     const body = v_flex().flex_1().min_h(0).overflow_y_scrollbar();
     if (this.loading && !this.profiles.length) {
       body.child(h_flex().gap(8).py(20).items_center().text_color(t.muted).text_size(12.5)
-        .child(svg(ICON("spinner")).size(14).spin(900)).child("Reading aisw accounts and running Claude sessions…"));
+        .child(svg(ICON("spinner")).size(14).spin(900)).child("Reading saved accounts and running Claude sessions…"));
     } else {
       body.child(section(`Logged in as ${this.live?.emailAddress ?? "(nobody)"}${current ? ` (${current.name})` : this.live ? " (not saved as a profile yet)" : ""}`));
       if (!this.profiles.length)
         body.child(div().px(10).py(8).text_size(12.5).text_color(t.muted)
-          .child("No aisw profiles yet. Type a name below, then Save current login or Log in new account."));
+          .child("No saved accounts yet. Type a name below, then Save current login or Log in new account."));
       body.children(this.profiles.map(profileRow));
 
       body.child(section("After switching"));

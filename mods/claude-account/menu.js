@@ -108,8 +108,8 @@ export class Menu {
         .on_click(() => (on ? closeOverlay(props()?.overlay) : this.choose(p)))
         .child(div().w(14).flex_none().child(on ? svg(ICON("check")).size(14).text_color(t.done) : ""))
         .child(v_flex().flex_1().min_w(0)
-          .child(div().text_size(12.8).font_medium().text_color(t.foreground).truncate().child(p.label ? `${p.name} · ${p.label}` : p.name))
-          .child(div().text_size(11).text_color(t.muted).truncate().child(p.email ?? p.auth ?? "")))
+          .child(div().text_size(12.8).font_medium().text_color(t.foreground).truncate().child(p.name))
+          .child(div().text_size(11).text_color(t.muted).truncate().child(p.email ?? "")))
         .child(usageBadge(t, cachedUsage(p)));
     };
 

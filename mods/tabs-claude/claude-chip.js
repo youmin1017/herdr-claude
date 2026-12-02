@@ -1,8 +1,8 @@
 // The Claude account button at the tab bar's top right. It shows the account
-// Claude Code is logged in as (the aisw profile name when one matches) and its
+// Claude Code is logged in as (the saved profile name when one matches) and its
 // 5-hour usage, and opens the claude-account mod's menu. Mods can't import each
 // other, so this reads the files itself: ~/.claude.json, ~/.claude/.credentials.json
-// and ~/.aisw. The token only goes to api.anthropic.com.
+// and ~/.ai-accounts/accounts.json. The token only goes to api.anthropic.com.
 
 import { div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -51,17 +51,15 @@ async function liveUsage(email) {
   return entry;
 }
 
-/** { name, email, at }: the live login and its aisw profile name, if any. Also keeps
+/** { name, email, at }: the live login and its saved profile name, if any. Also keeps
  *  its usage cache fresh. */
 export async function loadClaudeAccount() {
   // Forward slashes work on Windows too.
   const email = (await readJson(`${home()}/.claude.json`))?.oauthAccount?.emailAddress ?? null;
-  const cfg = await readJson(`${home()}/.aisw/config.json`);
-  let name = null;
-  for (const n of Object.keys(cfg?.profiles?.claude ?? {})) {
-    const acct = await readJson(`${home()}/.aisw/profiles/claude/${n}/oauth-account.json`);
-    if (email && acct?.emailAddress?.toLowerCase() === email.toLowerCase()) { name = n; break; }
-  }
+  const idx = (await readJson(`${home()}/.ai-accounts/accounts.json`))?.claude ?? {};
+  const name = email
+    ? Object.keys(idx).find((n) => idx[n]?.email?.toLowerCase() === email.toLowerCase()) ?? null
+    : null;
   if (email) await liveUsage(email).catch(() => null);
   return { name, email, at: Date.now() };
 }

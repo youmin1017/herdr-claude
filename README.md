@@ -9,15 +9,15 @@ when you want it. The chip and menu also show each account's plan usage.
 
 ![Claude account switcher](preview.png)
 
-Accounts are stored and switched by [aisw](https://github.com/burakdede/aisw) in
-its `shared` state mode, so every account shares one `~/.claude` and its
-conversation history.
+Accounts are saved in `~/.ai-accounts/claude` by a small nushell script
+(`mods/claude-account/scripts/accounts.nu`). Switching swaps only the login in
+Claude Code's files, so every account shares one `~/.claude` and its conversation
+history.
 
 ## Requirements
 
 - Herdr app with herdr-core (`hc`)
-- [Claude Code](https://claude.com/claude-code)
-- [aisw](https://github.com/burakdede/aisw) 0.3+ (`cargo install aisw`)
+- [Claude Code](https://claude.com/claude-code) (`claude auth login`, for adding accounts)
 - [nushell](https://www.nushell.sh) 0.114+ as `nu` on PATH
 
 Works on Windows and Linux.
@@ -37,7 +37,9 @@ bar) and the mods `claude-account` and `tabs-claude`. Your own layout is untouch
 
 Then add your accounts: chip > **Manage accounts…**
 - **Save current login** stores the account Claude Code is logged in as now.
-- **Log in new account** opens a tab running `aisw add claude <name>` (browser login).
+- **Log in new account** opens a tab running `claude auth login` (browser login) in a
+  throwaway config folder, so your current login stays as it is, then saves the new
+  account.
 
 ## Use
 
@@ -53,7 +55,7 @@ sessions restart too:
 Restarting is only needed for what Claude Code loads once at start, such as
 claude.ai connectors.
 
-Before switching it saves the current login back into its aisw profile, since
+Before switching it saves the current login back into its profile, since
 OAuth refresh tokens rotate and an old copy may no longer work.
 
 The palette also has **Claude: Switch account** for the full dialog.
@@ -73,19 +75,31 @@ a manual refresh at most every 30 seconds, and a rate limit (HTTP 429) keeps the
 last numbers, marked stale, and waits 10 minutes.
 
 It's the same data as Claude Code's `/usage`, from Anthropic's OAuth usage endpoint.
-The logged-in account uses `~/.claude/.credentials.json`; the others use aisw's
-stored copy, so an account whose stored token has expired shows "Token expired"
+The logged-in account uses `~/.claude/.credentials.json`; the others use the
+saved copy in `~/.ai-accounts/claude`, so an account whose stored token has expired shows "Token expired"
 until you switch to it once. Tokens are sent only to `api.anthropic.com`.
 70% and up shows in the `working` color, 90% and up in `blocked`.
 
 ## Command line
 
-The process work is a nushell script you can run yourself:
+The work is done by nushell scripts you can run yourself:
 
 ```sh
-nu mods/claude-account/scripts/claudes.nu list          # Claude sessions in herdr terminals
-nu mods/claude-account/scripts/claudes.nu restart t29   # stop the Claude in t29 and resume it
+nu mods/claude-account/scripts/accounts.nu list                # saved accounts
+nu mods/claude-account/scripts/accounts.nu save claude work    # save the current login as "work"
+nu mods/claude-account/scripts/accounts.nu use claude work     # switch to "work"
+nu mods/claude-account/scripts/accounts.nu remove claude work  # forget "work"
+nu mods/claude-account/scripts/accounts.nu login claude work   # log in another account as "work"
+nu mods/claude-account/scripts/claudes.nu list                 # Claude sessions in herdr terminals
+nu mods/claude-account/scripts/claudes.nu restart t29          # stop the Claude in t29 and resume it
 ```
+
+`accounts.nu` takes a provider so other CLIs can be added later; `claude` is the
+only one so far.
+
+Saved accounts hold OAuth tokens in plain files (as Claude Code's own
+`~/.claude/.credentials.json` does on Windows and Linux); on Linux they're
+written owner-only.
 
 ## Caveats
 

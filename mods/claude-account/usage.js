@@ -49,11 +49,11 @@ async function fetchLimits(token) {
 }
 
 /** The access token for a profile: the live file for the logged-in account (Claude keeps
- *  it fresh), aisw's copy for the others. */
+ *  it fresh), the saved copy in ~/.ai-accounts/claude for the others. */
 async function tokenFor(profile, isLive) {
-  const path = isLive ? `${home()}/.claude/.credentials.json` : `${home()}/.aisw/profiles/claude/${profile.name}/.credentials.json`;
+  const path = isLive ? `${home()}/.claude/.credentials.json` : `${home()}/.ai-accounts/claude/${profile.name}/credentials.json`;
   const o = (await readJson(path))?.claudeAiOauth;
-  if (!o?.accessToken) throw new Error(isLive ? "No credentials file" : "No stored token (keyring profiles aren't read)");
+  if (!o?.accessToken) throw new Error(isLive ? "No credentials file" : "No stored token");
   if (o.expiresAt && o.expiresAt < Date.now()) throw new Error("Token expired; switch to this account to refresh it");
   return o.accessToken;
 }
