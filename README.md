@@ -1,6 +1,9 @@
-# Herdr Claude account switcher
+# herdr-claude
 
-Switch the Claude Code account from the [Herdr](https://herdr.dev) tab bar and keep
+Claude Code in [Herdr](https://herdr.dev): switch accounts, see plan usage, and get your
+sessions back after a reboot.
+
+Switch the Claude Code account from the Herdr tab bar and keep
 working in the same conversations. A chip at the top right shows the account Claude
 Code is logged in as; click it and pick another account. Running Claude Code
 re-reads its credentials file, so every running Claude uses the new account from its
@@ -26,8 +29,8 @@ Works on Windows and Linux.
 ## Install
 
 ```sh
-git clone https://github.com/youmin1017/herdr-claude-account
-cd herdr-claude-account
+git clone https://github.com/youmin1017/herdr-claude
+cd herdr-claude
 nu sync.nu --install
 herdr-app do layout.switch --name main-claude
 ```
