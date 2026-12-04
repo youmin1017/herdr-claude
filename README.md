@@ -5,7 +5,8 @@ working in the same conversations. A chip at the top right shows the account Cla
 Code is logged in as; click it and pick another account. Running Claude Code
 re-reads its credentials file, so every running Claude uses the new account from its
 next request, with no restart. Restarting with `claude --resume <session>` is there
-when you want it. The chip and menu also show each account's plan usage.
+when you want it. The chip and menu also show each account's plan usage, and Claude
+sessions come back by themselves after a reboot.
 
 ![Claude account switcher](preview.png)
 
@@ -82,6 +83,19 @@ saved copy in `~/.ai-accounts/claude`, so an account whose stored token has expi
 until you switch to it once. Tokens are sent only to `api.anthropic.com`.
 70% and up shows in the `working` color, 90% and up in `blocked`.
 
+## Sessions after a reboot
+
+herdr-core keeps terminals, but when it restarts (reboot, logout, a crash) it gives
+each one back as a shell in its last folder, without running its program again, so
+Claude is gone. While `main-claude` is open, the tab bar snapshots every 30 seconds
+which Claude session runs in which terminal (`~/.ai-accounts/herdr-claude-sessions.json`).
+When the core has started again since the snapshot, it types
+`claude <flags> --resume <session>` into each recovered shell (or opens a tab in its
+space when the terminal isn't a shell in that folder) and shows a toast.
+
+A Claude you exit yourself drops out of the next snapshot, so it isn't brought back.
+Turn it off or on with **Resume sessions after reboot** in the chip's menu.
+
 ## Command line
 
 The work is done by nushell scripts you can run yourself:
@@ -94,6 +108,7 @@ nu mods/claude-account/scripts/accounts.nu remove claude work  # forget "work"
 nu mods/claude-account/scripts/accounts.nu login claude work   # log in another account as "work"
 nu mods/claude-account/scripts/claudes.nu list                 # Claude sessions in herdr terminals
 nu mods/claude-account/scripts/claudes.nu restart t29          # stop the Claude in t29 and resume it
+nu mods/claude-account/scripts/claudes.nu keep --dry-run       # what a core restart would resume now
 ```
 
 `accounts.nu` takes a provider so other CLIs can be added later; `claude` is the
@@ -113,6 +128,8 @@ written owner-only.
   drop quotes, so path flags such as `--add-dir` are left out.
 - Only Claude sessions on the machine running the Herdr app are found; remote
   machines added with `hc machine` aren't handled yet.
+- Sessions are snapshotted every 30 seconds and only while `main-claude` is the
+  layout, so one started just before a crash, or in another layout, isn't resumed.
 - Usage comes from an endpoint Claude Code uses but Anthropic doesn't document; it
   may change.
 - `tabs-claude` and `main-claude` are clones of Herdr's own tab bar and layout (from

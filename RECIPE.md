@@ -111,6 +111,15 @@ Usage panel beside the menu.
   the tabs: the scroller sits in a `flex_initial` div (`overflow_x_scrollbar` fills its
   parent, so it uses `overflow_x_scroll` and an absolute `Scrollbar.horizontal`), then +,
   then a `flex_1` spacer.
+- `mods/tabs-claude/keep-claude.js`: `keepClaudes()`, run from `init` and every 30s
+  (`cx.timer.every`), `exec`s `claudes.nu keep --terminals <json>` and `notify`s what it
+  resumed. `keep` reads the core's start (`hc server status --json`: now - `uptime_ms`);
+  a snapshot whose `core` differs by more than 10s is from an earlier core, so its
+  sessions not running now are resumed (`hc send` into a recovered shell in the same
+  folder, else `tab.new`). Terminals are checked with `hc ls`, not the window's list,
+  which can be empty right after a start; a lost terminal not back yet stays `pending`
+  for 2 minutes after the core starts. The menu's "Resume sessions after reboot" row
+  flips shared `claude-account.keep` (absent = on).
 - `mods/footer-claude`: workspace-chrome's footer as one row, "+ Add machine"
   (`mod.open machine-add`) and a Settings icon button (`app.settings`, accent dot when
   `updates().app.ready`); on the rail, both icons side by side, 20px each. The chip's

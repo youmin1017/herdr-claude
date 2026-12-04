@@ -130,6 +130,7 @@ export class Menu {
 
     const frame = (el) => el.rounded(8).bg(t.popover).border_1().border_color(t.border).shadow_lg();
     const shown = usageShown();
+    const keep = shared("claude-account.keep") !== false;
 
     const menu = frame(v_flex()).w(300).flex_none().p(6).gap(4)
       .child(v_flex().px(8).pt(4).pb(2)
@@ -146,6 +147,11 @@ export class Menu {
       .child(h_flex().id("show-usage").h(30).px(8).gap(8).items_center().rounded(7).cursor_pointer().text_size(12.5)
         .hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.setUsage(!shown, cx))
         .child(svg(ICON("clock")).size(14).text_color(t.muted)).child(shown ? "Hide usage" : "Show usage"))
+      // tabs-claude's keep-claude.js reads this: resume Claude sessions after herdr-core restarts.
+      .child(h_flex().id("keep-sessions").h(30).px(8).gap(8).items_center().rounded(7).cursor_pointer().text_size(12.5)
+        .hover((s) => s.bg(t.hover)).on_click(() => setShared("claude-account.keep", !keep))
+        .child(svg(ICON("pin")).size(14).text_color(t.muted)).child(div().flex_1().child("Resume sessions after reboot"))
+        .when(keep, (el) => el.child(svg(ICON("check")).size(14).text_color(t.accent))))
       .child(h_flex().id("manage").h(30).px(8).gap(8).items_center().rounded(7).cursor_pointer().text_size(12.5)
         .hover((s) => s.bg(t.hover)).on_click(() => this.manage())
         .child(svg(ICON("settings")).size(14).text_color(t.muted)).child("Manage accounts…"));

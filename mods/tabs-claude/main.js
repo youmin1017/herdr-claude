@@ -2,6 +2,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex, Scrollbar, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, checking } from "herdr";
 import { loadClaudeAccount, claudeChip } from "./claude-chip.js";
+import { keepClaudes } from "./keep-claude.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -35,6 +36,9 @@ export default class Tabs extends View {
     this.claude = null;
     const poll = (cx) => cx.spawn(async (cx) => { this.claude = await loadClaudeAccount().catch(() => this.claude); cx.notify(); });
     if (!checking()) { poll(cx); cx.timer.every(15000, poll); }
+    // Snapshot the running Claudes, and resume them after herdr-core restarted.
+    const keep = (cx) => cx.spawn(async () => { await keepClaudes().catch(() => {}); });
+    if (!checking()) { keep(cx); cx.timer.every(30000, keep); }
     this.scroll = ScrollHandle.new();
     try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
     if (!this.panels || typeof this.panels !== "object" || Array.isArray(this.panels)) this.panels = {};
