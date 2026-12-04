@@ -32,8 +32,10 @@ herdr-app do layout.switch --name main-claude
 ```
 
 This adds the layout `main-claude` (Herdr's `main` with the account chip in the tab
-bar) and the mods `claude-account` and `tabs-claude`. Your own layout is untouched:
-`ctrl-shift-l` switches back, and deleting the files removes it.
+bar, + right after the tabs, and a one-row sidebar footer: Add machine with a
+Settings icon) and the mods `claude-account`, `tabs-claude` and `footer-claude`.
+Your own layout is untouched: `ctrl-shift-l` switches back, and deleting the files
+removes it.
 
 Then add your accounts: chip > **Manage accounts…**
 - **Save current login** stores the account Claude Code is logged in as now.
@@ -113,8 +115,8 @@ written owner-only.
   machines added with `hc machine` aren't handled yet.
 - Usage comes from an endpoint Claude Code uses but Anthropic doesn't document; it
   may change.
-- `tabs-claude` and `main-claude` are clones of Herdr's own tab bar and layout, so
-  they don't get Herdr's updates to those.
+- `tabs-claude` and `main-claude` are clones of Herdr's own tab bar and layout (from
+  0.1.18), so they don't get Herdr's updates to those.
 
 ## Developing
 
@@ -124,5 +126,5 @@ Edit the mods in `~/.config/herdr-app/mods/`, check them with
 
 ## License
 
-Apache-2.0. `tabs-claude`, the layout and `refresh.svg` are derived from Herdr's
-shipped files; see [NOTICE](NOTICE).
+Apache-2.0. `tabs-claude`, `footer-claude`, the layout and `refresh.svg` are derived
+from Herdr's shipped files; see [NOTICE](NOTICE).

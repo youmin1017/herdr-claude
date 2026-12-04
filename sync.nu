@@ -7,7 +7,7 @@
 # The Herdr home is $HERDR_APP_HOME, else ~/.config/herdr-app. Files Herdr writes
 # itself (gpui-kit.d.ts, jsconfig.json, *.error) are skipped.
 
-const ITEMS = [layouts/main-claude.json mods/claude-account mods/tabs-claude]
+const ITEMS = [layouts/main-claude.json mods/claude-account mods/tabs-claude mods/footer-claude]
 const SKIP = [gpui-kit.d.ts jsconfig.json]
 
 def main [--install] {

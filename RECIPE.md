@@ -103,11 +103,17 @@ Usage panel beside the menu.
 
 ## Built from
 
-- `layouts/main-claude.json`: `layout.clone main`, with the `tabs` block's mod set to
-  `tabs-claude`.
+- `layouts/main-claude.json`: `layout.clone main` (0.1.18), with the `tabs` block's mod
+  set to `tabs-claude` and the `sidebar-footer` block set to `footer-claude`, 44px.
 - `mods/tabs-claude`: `mod.clone tabs`, plus `claude-chip.js` (`loadClaudeAccount`,
   `claudeChip`), a 15s `cx.timer.every` poll in `init`, and
-  `.child(claudeChip(t, this.claude))` before the window buttons. The chip's
+  `.child(claudeChip(t, this.claude))` before the window buttons. As in 0.1.20, + follows
+  the tabs: the scroller sits in a `flex_initial` div (`overflow_x_scrollbar` fills its
+  parent, so it uses `overflow_x_scroll` and an absolute `Scrollbar.horizontal`), then +,
+  then a `flex_1` spacer.
+- `mods/footer-claude`: workspace-chrome's footer as one row, "+ Add machine"
+  (`mod.open machine-add`) and a Settings icon button (`app.settings`, accent dot when
+  `updates().app.ready`); on the rail, both icons side by side, 20px each. The chip's
   `on_mouse_down` keeps its box (`position - local_position`, `bounds` size) for the
   popup's `at`.
 - `mods/claude-account`: `main.js` picks a view from `props().view`: `dialog.js`
@@ -154,7 +160,7 @@ Usage panel beside the menu.
 
 ## Done when
 
-- `herdr-app check` passes for `claude-account` and `tabs-claude`.
+- `herdr-app check` passes for `claude-account`, `tabs-claude` and `footer-claude`.
 - The chip shows the current saved profile name next to the window buttons.
 - The chip shows a percent and the Usage panel beside the menu shows a bar per limit for each
   account with a valid token, matching Claude Code's `/usage`.
