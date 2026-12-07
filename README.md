@@ -165,7 +165,7 @@ holds copies of `logic.js` and `sessions.js`, since mods can't import each other
 files. Tests, including one that the copies match:
 
 ```sh
-node --test test/
+node --test
 ```
 
 ## License
