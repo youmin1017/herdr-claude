@@ -3,8 +3,8 @@
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { props, closeOverlay, theme, focused, agents, notify, run, checking } from "herdr";
-import { NAME_RE, saveLive, loginArgv, liveAccount, loadProfiles, profileOfLive, findClaudes, performSwitch } from "./lib.js";
+import { props, closeOverlay, openOverlay, theme, focused, agents, notify, checking } from "herdr";
+import { NAME_RE, saveLive, liveAccount, loadProfiles, profileOfLive, findClaudes, performSwitch } from "./lib.js";
 
 const ICON = (n) => `mods/workspace-chrome/${n}.svg`;
 
@@ -117,7 +117,7 @@ export class Dialog {
     const name = this.newName;
     if (!NAME_RE.test(name) || this.busy) return;
     closeOverlay(props()?.overlay);
-    run("tab.new", { name: `Claude login: ${name}`, argv: loginArgv(name), focus: true });
+    openOverlay({ mod: "claude-account", kind: "window", key: "claude-account-login", width: 440, height: 150, props: { view: "login", name } });
   }
 
   key(e, cx) {

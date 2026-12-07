@@ -31,6 +31,13 @@ Usage panel beside the menu.
     on error, "rate limited" while backing off). The keyboard row is `selected`, hover is `hover`.
   - "After switching" and a three-part segmented control: No restart (default),
     Restart this, Restart all; one line of explanation under it.
+  - "After a reboot" and Ask (default) / Auto-resume / Off, the same kind of
+    control, with one line of explanation. Unless Off, a 22px row under it: a check
+    (`done`, or dim before the first snapshot), "Saved N Claude sessions · 12s ago"
+    (10.5px, muted, truncated; tooltip: their titles; "Sessions not saved yet" before
+    one), and a small bordered "Save now" button (spinner and "Saving…" while it runs;
+    an error replaces the text in `blocked`). The menu redraws every 5s so the age
+    stays current.
   - "Show usage" / "Hide usage" with a clock icon, and "Manage accounts…" with a
     settings icon.
 - The Usage panel is drawn unless shared `"claude-account.usage.shown"` is `false`
@@ -45,6 +52,12 @@ Usage panel beside the menu.
   running Claude sessions are stopped with Ctrl+C and resumed. On success a check
   in `done`, a toast, and the window closes after 1.2s; on failure an `x` in
   `blocked`, the error in `blocked`, and a Close button.
+- The resume dialog (after herdr-core restarted, on Ask; modal, 520x420): "Resume
+  Claude sessions?", a line on why, one row per stopped session (a checkbox, its title
+  over space · folder, the terminal on the right), "Always resume without asking
+  (Auto-resume)", Skip and "Resume N". Enter resumes, Esc closes for now.
+- "Log in new account" opens a 440x150 window: a spinner, "Logging in "<name>"", a
+  line saying to finish in the new tab, and Cancel; a check and "Saved." when done.
 - "Manage accounts…" (and the palette's "Claude: Switch account") opens a 560x520
   modal dialog: the logged-in account, the profile list with an "Active" pill, the
   three resume options as radio rows with details (terminal, space / tab, session
@@ -65,26 +78,31 @@ Usage panel beside the menu.
   `CLAUDE_CONFIG_DIR`, an invalid token written under a running Claude gave
   "Login expired" on the next prompt, and another account's valid token then made
   the same process answer again.
-- Profiles are kept by `scripts/accounts.nu` in `~/.ai-accounts`, by provider:
-  `accounts.json` (`{ <provider>: { <name>: { email, org } } }`, which the mods read
-  directly), `claude/<name>/credentials.json` (`{ claudeAiOauth }`) and
-  `claude/<name>/account.json` (`oauthAccount`). Files are written to a temp name
-  and renamed over, mode 600 on Linux. One email per profile, one profile per email,
-  per provider. `claude` is the only provider; another is a set of `<provider>-*`
-  functions (capture, apply, login) added to the script's `match` blocks.
+- Profiles are kept by `core/accounts.js` in `~/.ai-accounts`: `accounts.json`
+  (`{ claude: { <name>: { email, org } } }`, which the mods read directly),
+  `claude/<name>/credentials.json` (`{ claudeAiOauth }`) and `claude/<name>/account.json`
+  (`oauthAccount`). Every write is `writeTextFile(path, text, <text read just before>)`:
+  atomic, and refused if the file changed meanwhile, then redone on fresh text (up to
+  3 tries). Secret files are chmod 600 and `~/.ai-accounts` 700 on Linux when created.
+  JSON keeps the file's style: one line stays compact, else 2-space indent (Claude
+  Code's `~/.claude.json` round-trips byte for byte). One email per profile, one
+  profile per email.
 - A switch, in the run window:
   1. `~/.ai-accounts/accounts.json` for the profiles.
-  2. Only when restarting, `nu claudes.nu list` finds Claude sessions: each `~/.claude/sessions/<pid>.json`
-     with `kind: "interactive"` whose process is alive and named `claude*`; its
-     parent chain (`ps -l`) reaches a herdr terminal's pid.
-  3. The profile matching the live email is refreshed with
-     `nu accounts.nu save claude <name>` (refresh tokens rotate).
-  4. `nu accounts.nu use claude <name>`: sets `claudeAiOauth` in `~/.claude/.credentials.json`
-     and `oauthAccount` in `~/.claude.json`, keeping every other key of both.
-  5. When restarting, for each chosen session, `nu claudes.nu restart <terminal>`: `hc keys <t> ctrl+c`
-     twice, up to three rounds, polling the pid every 500ms; then
-     `hc send <t> "claude <kept flags> --resume <session>"` when the terminal runs a
-     shell, else `herdr-app do tab.new` with that argv in the same space and folder.
+  2. Only when restarting, `findClaudes()` (`core/sessions.js`): every process
+     (`ps -eo pid=,ppid=,args=` on Linux, PowerShell's `Get-CimInstance
+     Win32_Process` on Windows), those named `claude` (from argv[0], so NixOS's
+     `.claude-wrapped` counts), each one's `~/.claude/sessions/<pid>.json` with
+     `kind: "interactive"`, and a parent chain reaching a herdr terminal's pid.
+  3. The profile matching the live email is refreshed with `saveLive` (refresh
+     tokens rotate).
+  4. `useProfile`: sets `claudeAiOauth` in `~/.claude/.credentials.json` and
+     `oauthAccount` in `~/.claude.json`, keeping every other key of both.
+  5. When restarting, for each chosen session, `restartIn(terminal)`: `hc keys <t>
+     ctrl+c` twice, up to three rounds, checking the pid every 500ms (`ps -p` /
+     `tasklist`); then `hc send <t> "claude <kept flags> --resume <session>"` when the
+     terminal runs a shell, else `run("tab.new")` with that argv in the same space and
+     folder.
 - Usage: `GET https://api.anthropic.com/api/oauth/usage` with `Authorization: Bearer
   <access token>` and `anthropic-beta: oauth-2025-04-20`. Its `limits` list
   (`kind` session / weekly_all / weekly_opus / weekly_sonnet, `percent`,
@@ -95,10 +113,15 @@ Usage panel beside the menu.
   (`{ [email]: { limits, at, error?, stale?, retryAt? } }`): an entry is refetched
   when older than 5 minutes (30 seconds on a manual refresh); HTTP 429 keeps the old
   limits with `stale` and sets `retryAt` 10 minutes ahead.
-- "Log in new account" opens a tab running `nu accounts.nu login claude <name>`: `claude auth
-  login` with `CLAUDE_CONFIG_DIR` set to a fresh temp folder, so the current login is
-  untouched; what it writes is saved as `<name>`, then the folder is deleted. "Save
-  current login" runs `nu accounts.nu save claude <name>`. Names: `[A-Za-z0-9_-]{1,32}`.
+- "Log in new account" opens the `login` window (440x150, key
+  `claude-account-login`) and a tab running `claude auth login` with
+  `CLAUDE_CONFIG_DIR` set to `~/.ai-accounts/.login-<name>-<time>` (`env ...` on
+  Linux, `powershell.exe -Command "$env:CLAUDE_CONFIG_DIR = '...'; claude auth
+  login"` on Windows), so the current login is untouched. The window checks the
+  folder every 2s for `.credentials.json` with a token and `.claude.json` (or
+  `.config.json`) with `oauthAccount`, saves them as `<name>`, deletes the folder
+  (`rm -rf` / `rmdir /s /q`) and closes; Cancel deletes it too; it gives up after 10
+  minutes. "Save current login" runs `saveLive`. Names: `[A-Za-z0-9_-]{1,32}`.
 - Keys: Up/Down move, Enter switches, Esc closes (not while the dialog is busy).
 
 ## Built from
@@ -112,14 +135,25 @@ Usage panel beside the menu.
   parent, so it uses `overflow_x_scroll` and an absolute `Scrollbar.horizontal`), then +,
   then a `flex_1` spacer.
 - `mods/tabs-claude/keep-claude.js`: `keepClaudes()`, run from `init` and every 30s
-  (`cx.timer.every`), `exec`s `claudes.nu keep --terminals <json>` and `notify`s what it
-  resumed. `keep` reads the core's start (`hc server status --json`: now - `uptime_ms`);
-  a snapshot whose `core` differs by more than 10s is from an earlier core, so its
-  sessions not running now are resumed (`hc send` into a recovered shell in the same
-  folder, else `tab.new`). Terminals are checked with `hc ls`, not the window's list,
-  which can be empty right after a start; a lost terminal not back yet stays `pending`
-  for 2 minutes after the core starts. The menu's "Resume sessions after reboot" row
-  flips shared `claude-account.keep` (absent = on).
+  (`cx.timer.every`), calls `keep()` from its copy of `core/sessions.js` and `notify`s
+  what it resumed. `keep` reads the core's start (`hc server status --json`: now -
+  `uptime_ms`); `planKeep` (`core/logic.js`) treats a snapshot whose `core` differs by
+  more than 10s as from an earlier core, so its sessions not running now are resumed
+  (`hc send` into a recovered shell in the same folder, else `tab.new`). Terminals are
+  checked with `hc ls`, not the window's list, which can be empty right after a start;
+  a lost terminal not back yet stays `pending` for 2 minutes after the core starts.
+  The menu's "After a reboot" segmented control sets shared `claude-account.keep`:
+  `ask` (absent), `auto` (Auto-resume; `true` too), `off` (`false` too). With `ask`,
+  `keep({ask: true})` starts nothing: the lost sessions go to the snapshot's `ask`
+  list and come back each run until settled, and the tab bar opens claude-account's
+  `resume` dialog (modal, 520x420) once per Herdr start for a given set. The dialog
+  calls `decide(ids)`, which empties `ask` first and then resumes those (Skip sends
+  `[]`), with shared `claude-account.resume.deciding` set meanwhile so the 30s
+  snapshot waits. An asked session whose terminal is gone opens in a new tab.
+  Each snapshot written sets shared `claude-account.saved` (`{ home, at, sessions:
+  [title] }`); the menu shows it only when `home` is this `home()`, since Windows and
+  WSL mode share the app's shared state. "Save now" runs the same `keep()` (with `ask`
+  unless Auto-resume).
 - `mods/footer-claude`: workspace-chrome's footer as one row, "+ Add machine"
   (`mod.open machine-add`) and a Settings icon button (`app.settings`, accent dot when
   `updates().app.ready`); on the rail, both icons side by side, 20px each. The chip's
@@ -127,40 +161,52 @@ Usage panel beside the menu.
   popup's `at`.
 - `mods/claude-account`: `main.js` picks a view from `props().view`: `dialog.js`
   (default), `menu.js` (`"menu"`, opened with `openOverlay({kind: "popup"})`),
-  `runner.js` (`"run"`, `openOverlay({kind: "window", key: "claude-account-run"})`).
-  `usage.js` fetches usage and draws the badges, the bars and `usagePanel`, which the
-  menu puts on its left. The chip opens the menu with `frame: "none", width: 648`.
-  `lib.js` wraps the nushell scripts; `performSwitch` does the whole switch.
-  `mod.json` adds the palette entry.
-- `mods/claude-account/scripts/accounts.nu`: `list [provider]`, then `save`, `use`,
-  `remove`, `login`, each `<provider> <name>`. JSON out (except the interactive `login`),
-  `{"error"}` and exit 1 on failure. `CLAUDE_ACCOUNTS_HOME` replaces the home
-  directory, for testing on copies.
-- `mods/claude-account/scripts/claudes.nu`: `list` and `restart <terminal>`, JSON out,
-  `{"error"}` and exit 1 on failure. The mod passes `--terminals '<json>'` from
-  `terminals()` to skip one `hc get` per terminal.
-- `herdr` functions: `exec`, `terminals`, `focused`, `agents`, `openOverlay`,
-  `closeOverlay`, `notify`, `run`, `shared`, `setShared`, `readTextFile`, `home`,
-  `appHome`, `checking`.
-- Programs: `nu`, `hc`, `herdr-app`, `claude`.
+  `runner.js` (`"run"`, `openOverlay({kind: "window", key: "claude-account-run"})`),
+  `login.js` (`"login"`) and `resume.js` (`"resume"`). `usage.js` fetches usage and
+  draws the badges, the bars and `usagePanel`, which the menu puts on its left. The
+  chip opens the menu with `frame: "none", width: 648`. `lib.js` is what the views
+  call; `performSwitch` does the whole switch. `mod.json` adds the palette entry.
+- `mods/claude-account/core/`: `logic.js` (pure: parsing process lists and command
+  lines, kept flags, `planKeep`, `settle`, JSON style; no `herdr` import, so
+  `node --test test/` runs it), `sessions.js` (`findClaudes`, `restartIn`, `keep`,
+  `decide`) and `accounts.js` (`profiles`, `saveLive`, `useProfile`,
+  `removeProfile`, the login steps). `tabs-claude/core/` holds copies of `logic.js`
+  and `sessions.js`; `test/copies.test.mjs` fails when they differ.
+- `herdr` functions: `exec`, `hc`, `terminals`, `focused`, `agents`, `openOverlay`,
+  `closeOverlay`, `notify`, `run`, `shared`, `setShared`, `readTextFile`,
+  `writeTextFile`, `home`, `spaces`, `checking`.
+- Programs: `hc`, `claude`; `ps` and `chmod`/`rm` on Linux, `powershell.exe`,
+  `tasklist.exe` and `cmd.exe` on Windows.
 
 ## Watch out
 
 - Mods can't import files from another mod's folder, so the chip reads the account
-  files itself instead of importing `claude-account/lib.js`.
-- A popup's tasks are cancelled when it closes; the switch runs in a `window`
-  overlay so it survives the menu closing.
+  files itself, and tabs-claude carries copies of `core/logic.js` and
+  `core/sessions.js`.
+- Mods have no `setTimeout`: anything that waits takes the view's `cx.sleep`.
+- `run()` returns nothing, so a `tab.new` that fails isn't seen by the caller (Herdr
+  shows a toast).
+- A popup's or dialog's tasks are cancelled when it closes; the switch and the login
+  run in `window` overlays so they survive.
 - `hc send` from inside a herdr terminal wraps the text as `<hc from="tN">…</hc>`;
-  `claudes.nu` hides `HC_TERMINAL_ID` and `HC_SCOPE` before sending.
+  the mods run `hc` from the app, which isn't a herdr terminal.
 - `hc ls --json` has no pids; `hc get` per terminal does, but costs about 160ms each.
-- nushell: `mut x = null` infers type nothing; declare `mut x: any = null`.
-- `~/.claude.json` is large and Claude Code writes it too: change only
-  `oauthAccount` and keep the rest as read (a nushell round trip of a 170 KB copy
-  came back byte-for-byte the same size and equal after parsing).
+  `terminals()` has them already; `hc get` is the fallback when it's still empty.
+- `~/.claude.json` is large (about 200 KB) and Claude Code writes it too: change only
+  `oauthAccount`, keep the rest as read, and write against the text just read.
+  `readTextFile` stops at 1 MiB; past that, the write is refused rather than lost.
+- `writeTextFile` creates missing folders, makes new files 644 (hence the chmod), and
+  keeps an existing file's mode when it replaces it. With `null` it refuses to
+  overwrite an existing file.
 - On Windows Herdr starts agents inside `pwsh -NoExit -Command`, whatever
   herdr-core's `shell` says; terminals' first argv is then pwsh, which counts as a shell.
-- Flags with path values are dropped on restart: `ps` loses quoting.
+- Flags with path values are dropped on restart: Linux `ps` loses quoting (Windows
+  command lines keep it, but the same flags are kept on both).
+- A Claude waiting on its folder-trust prompt has no `~/.claude/sessions/<pid>.json`
+  yet, so it isn't found until that's answered.
 - Only this machine's Claude sessions are found.
+- In Herdr's WSL mode `exec`, `hc`, `home()`, the files and the terminals are all in
+  the distro; only `appHome()` stays on Windows, and nothing here needs it.
 - The usage endpoint is undocumented and rate limited (it answered 429 after a few
   dozen requests while testing); `percent` is 0 to 100. Cache it.
 - A popup's size is fixed when it opens, so the chip always asks for room for both
@@ -169,15 +215,15 @@ Usage panel beside the menu.
 
 ## Done when
 
-- `herdr-app check` passes for `claude-account`, `tabs-claude` and `footer-claude`.
+- `herdr-app check` passes for `claude-account`, `tabs-claude` and `footer-claude`,
+  and `node --test test/` passes.
 - The chip shows the current saved profile name next to the window buttons.
 - The chip shows a percent and the Usage panel beside the menu shows a bar per limit for each
   account with a valid token, matching Claude Code's `/usage`.
-- `nu claudes.nu list` lists every Claude running in a herdr terminal with the
-  right session id.
-- `nu claudes.nu restart <t>` on a Claude started with `--model haiku` brings back
-  the same conversation in the same terminal, on a new pid, still with
-  `--model haiku`.
+- `~/.ai-accounts/herdr-claude-sessions.json` lists every Claude running in a herdr
+  terminal with the right session id within 30 seconds.
+- Restarting a Claude started with `--model haiku` brings back the same conversation
+  in the same terminal, on a new pid, still with `--model haiku`.
 - Picking another account in the chip's menu with "No restart" changes
   `~/.claude.json`'s email, the chip shows the new name, and a running Claude's next
   prompt is answered on the new account.

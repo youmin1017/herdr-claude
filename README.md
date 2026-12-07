@@ -13,8 +13,7 @@ sessions come back by themselves after a reboot.
 
 ![Claude account switcher](preview.png)
 
-Accounts are saved in `~/.ai-accounts/claude` by a small nushell script
-(`mods/claude-account/scripts/accounts.nu`). Switching swaps only the login in
+Accounts are saved in `~/.ai-accounts/claude`. Switching swaps only the login in
 Claude Code's files, so every account shares one `~/.claude` and its conversation
 history.
 
@@ -22,18 +21,38 @@ history.
 
 - Herdr app with herdr-core (`hc`)
 - [Claude Code](https://claude.com/claude-code) (`claude auth login`, for adding accounts)
-- [nushell](https://www.nushell.sh) 0.114+ as `nu` on PATH
 
-Works on Windows and Linux.
+Nothing else: the mods do everything in Herdr's own JavaScript. Works on Windows,
+Linux, and Windows with Herdr's WSL mode (`"wsl": "<distro>"` in settings.json),
+where the work happens in the distro, so `hc` and `claude` must be on its PATH.
+Herdr shows one environment at a time, so Windows and WSL each keep their own
+accounts (`~/.ai-accounts`), Claude login (`~/.claude`) and session snapshot: save
+your accounts once on each side.
 
 ## Install
 
 ```sh
 git clone https://github.com/youmin1017/herdr-claude
 cd herdr-claude
-nu sync.nu --install
+mkdir -p ~/.config/herdr-app/layouts ~/.config/herdr-app/mods
+cp layouts/main-claude.json ~/.config/herdr-app/layouts/
+cp -r mods/claude-account mods/tabs-claude mods/footer-claude ~/.config/herdr-app/mods/
 herdr-app do layout.switch --name main-claude
 ```
+
+On Windows (PowerShell), also in WSL mode, since the app's folder stays on Windows:
+
+```powershell
+$h = "$HOME\.config\herdr-app"
+New-Item -ItemType Directory -Force "$h\layouts", "$h\mods" | Out-Null
+Copy-Item layouts\main-claude.json "$h\layouts\" -Force
+Copy-Item mods\claude-account, mods\tabs-claude, mods\footer-claude "$h\mods\" -Recurse -Force
+herdr-app do layout.switch --name main-claude
+```
+
+`nu sync.nu --install` does the same if you have [nushell](https://www.nushell.sh).
+Upgrading from a version with nushell scripts: delete
+`~/.config/herdr-app/mods/claude-account/scripts`, it's no longer used.
 
 This adds the layout `main-claude` (Herdr's `main` with the account chip in the tab
 bar, + right after the tabs, and a one-row sidebar footer: Add machine with a
@@ -92,34 +111,31 @@ herdr-core keeps terminals, but when it restarts (reboot, logout, a crash) it gi
 each one back as a shell in its last folder, without running its program again, so
 Claude is gone. While `main-claude` is open, the tab bar snapshots every 30 seconds
 which Claude session runs in which terminal (`~/.ai-accounts/herdr-claude-sessions.json`).
-When the core has started again since the snapshot, it types
-`claude <flags> --resume <session>` into each recovered shell (or opens a tab in its
-space when the terminal isn't a shell in that folder) and shows a toast.
+When the core has started again since the snapshot, what happens depends on
+**After a reboot** in the chip's menu:
+
+| Option | What happens |
+|---|---|
+| Ask (default) | A dialog lists the stopped sessions, all checked: **Resume** brings back the checked ones, **Skip** forgets them all, Esc asks again the next time Herdr starts. Tick **Always resume without asking** to switch to Auto-resume |
+| Auto-resume | Every stopped session is brought back without asking |
+| Off | Nothing is snapshotted or resumed |
+
+A session is brought back by typing `claude <flags> --resume <session>` into its
+recovered shell (or opening a tab in its space when the terminal isn't a shell in
+that folder), and a toast says which.
 
 A Claude you exit yourself drops out of the next snapshot, so it isn't brought back.
-Turn it off or on with **Resume sessions after reboot** in the chip's menu.
+Under **After a reboot** the menu shows what the last snapshot holds ("Saved 2 Claude
+sessions · 12s ago"; hover it for their names), and **Save now** takes one right away,
+say before a reboot you know is coming.
 
-## Command line
-
-The work is done by nushell scripts you can run yourself:
-
-```sh
-nu mods/claude-account/scripts/accounts.nu list                # saved accounts
-nu mods/claude-account/scripts/accounts.nu save claude work    # save the current login as "work"
-nu mods/claude-account/scripts/accounts.nu use claude work     # switch to "work"
-nu mods/claude-account/scripts/accounts.nu remove claude work  # forget "work"
-nu mods/claude-account/scripts/accounts.nu login claude work   # log in another account as "work"
-nu mods/claude-account/scripts/claudes.nu list                 # Claude sessions in herdr terminals
-nu mods/claude-account/scripts/claudes.nu restart t29          # stop the Claude in t29 and resume it
-nu mods/claude-account/scripts/claudes.nu keep --dry-run       # what a core restart would resume now
-```
-
-`accounts.nu` takes a provider so other CLIs can be added later; `claude` is the
-only one so far.
+## Files
 
 Saved accounts hold OAuth tokens in plain files (as Claude Code's own
 `~/.claude/.credentials.json` does on Windows and Linux); on Linux they're
-written owner-only.
+written owner-only. `~/.ai-accounts/herdr-claude-sessions.json` is the session
+snapshot. Writes to Claude Code's own files change only the login keys, keep the
+file's formatting, and are refused and redone if Claude Code wrote it meanwhile.
 
 ## Caveats
 
@@ -127,8 +143,10 @@ written owner-only.
   one account per terminal isn't possible this way.
 - Restarting interrupts a Claude in the middle of a turn.
 - Only flags without paths survive a restart (`--model`, `--permission-mode`,
-  `--effort`, `--agent`, `--dangerously-skip-permissions`, ...). Process listings
-  drop quotes, so path flags such as `--add-dir` are left out.
+  `--effort`, `--agent`, `--dangerously-skip-permissions`, ...). Linux process
+  listings drop quotes, so path flags such as `--add-dir` are left out.
+- A Claude still waiting on its folder-trust prompt has no session yet, so it isn't
+  found until you answer it.
 - Only Claude sessions on the machine running the Herdr app are found; remote
   machines added with `hc machine` aren't handled yet.
 - Sessions are snapshotted every 30 seconds and only while `main-claude` is the
@@ -143,6 +161,15 @@ written owner-only.
 Edit the mods in `~/.config/herdr-app/mods/`, check them with
 `herdr-app check ~/.config/herdr-app/mods/<name>`, then copy them back here with
 `nu sync.nu`.
+
+The session and account logic is in `mods/claude-account/core/`: `logic.js` (pure,
+no Herdr imports), `sessions.js` and `accounts.js` (the I/O). `tabs-claude/core/`
+holds copies of `logic.js` and `sessions.js`, since mods can't import each other's
+files. Tests, including one that the copies match:
+
+```sh
+node --test test/
+```
 
 ## License
 
