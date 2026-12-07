@@ -168,7 +168,7 @@ Usage panel beside the menu.
   call; `performSwitch` does the whole switch. `mod.json` adds the palette entry.
 - `mods/claude-account/core/`: `logic.js` (pure: parsing process lists and command
   lines, kept flags, `planKeep`, `settle`, JSON style; no `herdr` import, so
-  `node --test test/` runs it), `sessions.js` (`findClaudes`, `restartIn`, `keep`,
+  `node --test` runs it), `sessions.js` (`findClaudes`, `restartIn`, `keep`,
   `decide`) and `accounts.js` (`profiles`, `saveLive`, `useProfile`,
   `removeProfile`, the login steps). `tabs-claude/core/` holds copies of `logic.js`
   and `sessions.js`; `test/copies.test.mjs` fails when they differ.
@@ -216,7 +216,7 @@ Usage panel beside the menu.
 ## Done when
 
 - `herdr-app check` passes for `claude-account`, `tabs-claude` and `footer-claude`,
-  and `node --test test/` passes.
+  and `node --test` passes.
 - The chip shows the current saved profile name next to the window buttons.
 - The chip shows a percent and the Usage panel beside the menu shows a bar per limit for each
   account with a valid token, matching Claude Code's `/usage`.
