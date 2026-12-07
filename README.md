@@ -34,23 +34,20 @@ your accounts once on each side.
 ```sh
 git clone https://github.com/youmin1017/herdr-claude
 cd herdr-claude
-mkdir -p ~/.config/herdr-app/layouts ~/.config/herdr-app/mods
-cp layouts/main-claude.json ~/.config/herdr-app/layouts/
-cp -r mods/claude-account mods/tabs-claude mods/footer-claude ~/.config/herdr-app/mods/
+sh sync.sh --install
 herdr-app do layout.switch --name main-claude
 ```
 
-On Windows (PowerShell), also in WSL mode, since the app's folder stays on Windows:
+`sync.sh` copies with rsync when it's there, else cp, into `$HERDR_APP_HOME` or
+`~/.config/herdr-app`. Run from WSL, it installs into the Windows Herdr's folder
+(`%USERPROFILE%\.config\herdr-app`), where the app reads its mods even in WSL mode.
+On Windows without a POSIX shell, use PowerShell (`Copy-Item`):
 
 ```powershell
-$h = "$HOME\.config\herdr-app"
-New-Item -ItemType Directory -Force "$h\layouts", "$h\mods" | Out-Null
-Copy-Item layouts\main-claude.json "$h\layouts\" -Force
-Copy-Item mods\claude-account, mods\tabs-claude, mods\footer-claude "$h\mods\" -Recurse -Force
+powershell -ExecutionPolicy Bypass -File .\sync.ps1 -Install
 herdr-app do layout.switch --name main-claude
 ```
 
-`nu sync.nu --install` does the same if you have [nushell](https://www.nushell.sh).
 Upgrading from a version with nushell scripts: delete
 `~/.config/herdr-app/mods/claude-account/scripts`, it's no longer used.
 
@@ -160,7 +157,7 @@ file's formatting, and are refused and redone if Claude Code wrote it meanwhile.
 
 Edit the mods in `~/.config/herdr-app/mods/`, check them with
 `herdr-app check ~/.config/herdr-app/mods/<name>`, then copy them back here with
-`nu sync.nu`.
+`sh sync.sh` (or `.\sync.ps1`). Neither deletes files on the other side.
 
 The session and account logic is in `mods/claude-account/core/`: `logic.js` (pure,
 no Herdr imports), `sessions.js` and `accounts.js` (the I/O). `tabs-claude/core/`
