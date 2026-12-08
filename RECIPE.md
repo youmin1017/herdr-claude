@@ -127,14 +127,16 @@ Usage panel beside the menu.
 ## Built from
 
 - `layouts/main-claude.json`: `layout.clone main` (0.1.18), with the `tabs` block's mod
-  set to `tabs-claude` and the `sidebar-footer` block set to `footer-claude`, 44px.
-- `mods/tabs-claude`: `mod.clone tabs`, plus `claude-chip.js` (`loadClaudeAccount`,
+  set to `tab-plus` and the `sidebar-footer` block set to `footer-claude`, 44px.
+- `mods/tab-plus`: `mod.clone tabs`, plus `claude-chip.js` (`loadClaudeAccount`,
   `claudeChip`), a 15s `cx.timer.every` poll in `init`, and
   `.child(claudeChip(t, this.claude))` before the window buttons. As in 0.1.20, + follows
   the tabs: the scroller sits in a `flex_initial` div (`overflow_x_scrollbar` fills its
   parent, so it uses `overflow_x_scroll` and an absolute `Scrollbar.horizontal`), then +,
-  then a `flex_1` spacer.
-- `mods/tabs-claude/keep-claude.js`: `keepClaudes()`, run from `init` and every 30s
+  then a `flex_1` spacer. A tab nobody renamed whose program isn't an agent (Neovim,
+  a shell) is labeled with its pane's folder (`folderLabel(cwd, home())`: the last
+  part, `~` at home) instead of the program name; the program icon stays.
+- `mods/tab-plus/keep-claude.js`: `keepClaudes()`, run from `init` and every 30s
   (`cx.timer.every`), calls `keep()` from its copy of `core/sessions.js` and `notify`s
   what it resumed. `keep` reads the core's start (`hc server status --json`: now -
   `uptime_ms`); `planKeep` (`core/logic.js`) treats a snapshot whose `core` differs by
@@ -170,7 +172,7 @@ Usage panel beside the menu.
   lines, kept flags, `planKeep`, `settle`, JSON style; no `herdr` import, so
   `node --test` runs it), `sessions.js` (`findClaudes`, `restartIn`, `keep`,
   `decide`) and `accounts.js` (`profiles`, `saveLive`, `useProfile`,
-  `removeProfile`, the login steps). `tabs-claude/core/` holds copies of `logic.js`
+  `removeProfile`, the login steps). `tab-plus/core/` holds copies of `logic.js`
   and `sessions.js`; `test/copies.test.mjs` fails when they differ.
 - `herdr` functions: `exec`, `hc`, `terminals`, `focused`, `agents`, `openOverlay`,
   `closeOverlay`, `notify`, `run`, `shared`, `setShared`, `readTextFile`,
@@ -181,7 +183,7 @@ Usage panel beside the menu.
 ## Watch out
 
 - Mods can't import files from another mod's folder, so the chip reads the account
-  files itself, and tabs-claude carries copies of `core/logic.js` and
+  files itself, and tab-plus carries copies of `core/logic.js` and
   `core/sessions.js`.
 - Mods have no `setTimeout`: anything that waits takes the view's `cx.sleep`.
 - `run()` returns nothing, so a `tab.new` that fails isn't seen by the caller (Herdr
@@ -215,7 +217,7 @@ Usage panel beside the menu.
 
 ## Done when
 
-- `herdr-app check` passes for `claude-account`, `tabs-claude` and `footer-claude`,
+- `herdr-app check` passes for `claude-account`, `tab-plus` and `footer-claude`,
   and `node --test` passes.
 - The chip shows the current saved profile name next to the window buttons.
 - The chip shows a percent and the Usage panel beside the menu shows a bar per limit for each

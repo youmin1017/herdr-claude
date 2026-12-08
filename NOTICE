@@ -4,7 +4,7 @@ This project includes files derived from the Herdr app's shipped layouts and
 mods, licensed under the Apache License, Version 2.0:
 
 - layouts/main-claude.json (cloned from Herdr's "main" layout)
-- mods/tabs-claude/ (cloned from Herdr's "tabs" mod; claude-chip.js and the
+- mods/tab-plus/ (cloned from Herdr's "tabs" mod; claude-chip.js and the
   account chip added)
 - mods/claude-account/refresh.svg (from Herdr's settings screen)
 

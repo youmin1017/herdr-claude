@@ -1,9 +1,9 @@
-# herdr-claude
+# herdr-mods
 
-Claude Code in [Herdr](https://herdr.dev): switch accounts, see plan usage, and get
-your sessions back after a reboot.
+Mods for [Herdr](https://herdr.dev). Today: Claude Code account switching, plan
+usage, sessions back after a reboot, and folder names on terminal tabs.
 
-![herdr-claude](preview.png)
+![herdr-mods](preview.png)
 
 ## Features
 
@@ -20,6 +20,8 @@ your sessions back after a reboot.
   throwaway config without touching the current one.
 - **One shared history** – only the login is swapped; every account shares one
   `~/.claude`.
+- **Folder names on tabs** – a tab running Neovim or a shell shows its folder
+  (`~` at home) instead of the program name, unless you renamed it.
 - **No extra dependencies** – pure Herdr mod JavaScript. Windows, Linux, and
   Herdr's WSL mode.
 
@@ -29,8 +31,8 @@ Needs the Herdr app with herdr-core (`hc`) and
 [Claude Code](https://claude.com/claude-code).
 
 ```sh
-git clone https://github.com/youmin1017/herdr-claude
-cd herdr-claude
+git clone https://github.com/youmin1017/herdr-mods
+cd herdr-mods
 sh sync.sh --install
 herdr-app do layout.switch --name main-claude
 ```
@@ -43,7 +45,7 @@ herdr-app do layout.switch --name main-claude
 ```
 
 This adds the layout `main-claude` (Herdr's `main` plus the account chip) and the
-mods `claude-account`, `tabs-claude` and `footer-claude`. Your own layout is
+mods `claude-account`, `tab-plus` and `footer-claude`. Your own layout is
 untouched; `ctrl-shift-l` switches back.
 
 `sync.sh` installs into `$HERDR_APP_HOME`, else `~/.config/herdr-app`; run from WSL
@@ -91,7 +93,7 @@ keeps the last numbers (marked stale) for 10 minutes.
 - Only the machine running the Herdr app; remote `hc machine`s aren't handled yet.
 - A saved account whose token expired shows "Token expired" until you switch to it.
 - The usage endpoint is undocumented and may change.
-- `tabs-claude` and `main-claude` are clones of Herdr 0.1.18's tab bar and layout,
+- `tab-plus` and `main-claude` are clones of Herdr 0.1.18's tab bar and layout,
   so they don't pick up Herdr's later changes to those.
 
 ## Developing
@@ -103,5 +105,5 @@ the code layout and [RECIPE.md](RECIPE.md) for the full spec.
 
 ## License
 
-Apache-2.0. `tabs-claude`, `footer-claude`, the layout and `refresh.svg` are derived
+Apache-2.0. `tab-plus`, `footer-claude`, the layout and `refresh.svg` are derived
 from Herdr's shipped files; see [NOTICE](NOTICE).

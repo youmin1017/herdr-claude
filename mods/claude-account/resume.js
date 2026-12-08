@@ -1,5 +1,5 @@
 // Asks which Claude sessions to bring back after herdr-core restarted (reboot,
-// logout, crash), when "After a reboot" is Ask. tabs-claude's keep-claude.js opens
+// logout, crash), when "After a reboot" is Ask. tab-plus's keep-claude.js opens
 // it with props().sessions: [{terminal, session, cwd, title, space}] from
 // `claudes.nu keep --ask`. Resume starts the checked ones and forgets the rest;
 // Skip forgets them all; Esc closes and asks again the next time Herdr starts.

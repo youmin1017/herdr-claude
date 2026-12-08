@@ -19,7 +19,7 @@ const MODES = [
   ["this", "Restart this", "Also restart and resume the Claude in the focused terminal"],
   ["all", "Restart all", "Also restart and resume every running Claude"],
 ];
-// After herdr-core restarts (reboot, logout, crash): tabs-claude's keep-claude.js reads it.
+// After herdr-core restarts (reboot, logout, crash): tab-plus's keep-claude.js reads it.
 const KEEP_MODES = [
   ["ask", "Ask", "Ask which Claude sessions to resume"],
   ["auto", "Auto-resume", "Resume every Claude session without asking"],

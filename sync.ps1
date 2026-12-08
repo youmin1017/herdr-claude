@@ -11,7 +11,7 @@
 param([switch]$Install)
 $ErrorActionPreference = 'Stop'
 
-$items = 'layouts/main-claude.json', 'mods/claude-account', 'mods/tabs-claude', 'mods/footer-claude'
+$items = 'layouts/main-claude.json', 'mods/claude-account', 'mods/tab-plus', 'mods/footer-claude'
 $skip = 'gpui-kit.d.ts', 'jsconfig.json'
 
 $app = if ($env:HERDR_APP_HOME) { $env:HERDR_APP_HOME } else { Join-Path $HOME '.config\herdr-app' }

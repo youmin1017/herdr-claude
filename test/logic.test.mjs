@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   stem, tokenize, keptFlags, parsePs, parseWinProcs, isClaude, terminalOf, claudeRecord,
-  typeIntoShell, resumeArgv, planKeep, settle, formatLike, sameDir,
+  typeIntoShell, resumeArgv, planKeep, settle, formatLike, sameDir, folderLabel,
 } from "../mods/claude-account/core/logic.js";
 
 test("stem", () => {
@@ -128,4 +128,12 @@ test("formatLike keeps compact or indented", () => {
   assert.equal(formatLike('{"a":1}', { a: 2 }), '{"a":2}');
   assert.equal(formatLike('{\n  "a": 1\n}', { a: 2 }), '{\n  "a": 2\n}');
   assert.equal(formatLike(null, { a: 2 }), '{\n  "a": 2\n}');
+});
+
+test("folderLabel", () => {
+  assert.equal(folderLabel("/home/u/projects/app", "/home/u"), "app");
+  assert.equal(folderLabel("/home/u/", "/home/u"), "~");
+  assert.equal(folderLabel("C:\\Users\\u\\code\\x", "C:\\Users\\u"), "x");
+  assert.equal(folderLabel("/", "/home/u"), "/");
+  assert.equal(folderLabel(null, "/home/u"), null);
 });

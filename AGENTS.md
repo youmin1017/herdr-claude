@@ -1,7 +1,8 @@
 # AGENTS.md
 
-Herdr mods and a layout that add Claude Code account switching, plan usage and
-session resume to the [Herdr](https://herdr.dev) app. Everything is plain JavaScript
+Herdr mods and a layout: Claude Code account switching, plan usage and session
+resume, plus general tweaks (folder names on terminal tabs). New features go in
+their own mod under `mods/`. Everything is plain JavaScript
 run by Herdr's mod runtime (`gpui-kit` views, the `herdr` module); there is no build
 step and no npm dependencies.
 
@@ -26,7 +27,7 @@ mods/claude-account/         the account mod; one mod, several views picked by p
   core/logic.js              pure decisions, no `herdr` imports (unit-tested)
   core/sessions.js           finding/restarting/resuming Claude sessions (I/O)
   core/accounts.js           saving and switching logins (I/O)
-mods/tabs-claude/            clone of Herdr 0.1.18's tab bar
+mods/tab-plus/               clone of Herdr 0.1.18's tab bar
   claude-chip.js             the account chip (reads the files itself)
   keep-claude.js             session snapshot every 30s and resume after core restart
   core/logic.js, core/sessions.js   COPIES of claude-account's, see below
@@ -37,9 +38,9 @@ sync.sh / sync.ps1           copy between this repo and the Herdr app home
 
 ## Rules
 
-- **Mods can't import each other's files.** `tabs-claude/core/{logic,sessions}.js`
+- **Mods can't import each other's files.** `tab-plus/core/{logic,sessions}.js`
   must be byte-identical to `claude-account/core/`. Edit the `claude-account` ones,
-  then `cp mods/claude-account/core/{logic,sessions}.js mods/tabs-claude/core/`.
+  then `cp mods/claude-account/core/{logic,sessions}.js mods/tab-plus/core/`.
   `test/copies.test.mjs` enforces this.
 - Put decisions in `core/logic.js` (pure, testable with node) and keep I/O in
   `sessions.js` / `accounts.js`.

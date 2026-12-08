@@ -13,7 +13,7 @@
 
 set -eu
 
-ITEMS="layouts/main-claude.json mods/claude-account mods/tabs-claude mods/footer-claude"
+ITEMS="layouts/main-claude.json mods/claude-account mods/tab-plus mods/footer-claude"
 
 repo=$(cd "$(dirname "$0")" && pwd)
 

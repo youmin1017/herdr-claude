@@ -1,7 +1,7 @@
 // Pure logic for finding and resuming Claude Code sessions: no `herdr` imports, so
 // `node --test` can run it (test/logic.test.mjs). sessions.js does the I/O.
 //
-// tabs-claude keeps a copy of this folder's logic.js and sessions.js (mods can't
+// tab-plus keeps a copy of this folder's logic.js and sessions.js (mods can't
 // import each other's files); test/copies.test.mjs checks they're the same.
 
 export const NAME_RE = /^[A-Za-z0-9_-]{1,32}$/;
@@ -127,6 +127,14 @@ export function claudeRecord(proc, session, term, windows) {
 export function sameDir(a, b) {
   const norm = (p) => String(p ?? "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
   return norm(a) === norm(b);
+}
+
+/** A folder for a tab label: its last part, "~" at home, null without one. */
+export function folderLabel(cwd, home) {
+  if (!cwd) return null;
+  if (home && sameDir(cwd, home)) return "~";
+  const parts = String(cwd).replace(/\\/g, "/").split("/").filter(Boolean);
+  return parts.at(-1) ?? String(cwd);
 }
 
 /** `claude <kept flags> --resume <session>`. */

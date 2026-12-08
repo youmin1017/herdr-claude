@@ -87,7 +87,7 @@ export async function decideResume(ids) {
 }
 
 /** What happens after herdr-core restarts: "ask" (default), "auto" (Auto-resume) or "off".
- *  tabs-claude's keep-claude.js reads the same shared key. */
+ *  tab-plus's keep-claude.js reads the same shared key. */
 export const KEEP_KEY = "claude-account.keep";
 export function keepMode(v) {
   if (v === false || v === "off") return "off";

@@ -6,7 +6,7 @@
 // A terminal is matched to its session through ~/.claude/sessions/<pid>.json
 // (written by Claude Code): that pid's parent chain reaches the terminal's process.
 //
-// tabs-claude keeps a copy of this file; test/copies.test.mjs checks it's the same.
+// tab-plus keeps a copy of this file; test/copies.test.mjs checks it's the same.
 
 import { exec, hc, home, readTextFile, writeTextFile, terminals, run, setShared } from "herdr";
 import {
