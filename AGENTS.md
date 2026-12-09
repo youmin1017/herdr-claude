@@ -43,7 +43,8 @@ sync.sh / sync.ps1           copy between this repo and the Herdr app home
 - **Mods can't import each other's files.** `tab-plus/core/{logic,sessions}.js`
   must be byte-identical to `claude-account/core/`. Edit the `claude-account` ones,
   then `cp mods/claude-account/core/{logic,sessions}.js mods/tab-plus/core/`.
-  `test/copies.test.mjs` enforces this.
+  `test/copies.test.mjs` enforces this, and that `tab-plus/neovim.svg` is
+  `editors/icons/neovim.svg`.
 - Put decisions in `core/logic.js` (pure, testable with node) and keep I/O in
   `sessions.js` / `accounts.js`.
 - No outside interpreters or tools: the same code must run on Windows, Linux and

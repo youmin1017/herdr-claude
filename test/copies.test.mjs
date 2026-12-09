@@ -12,3 +12,9 @@ for (const f of ["logic.js", "sessions.js"]) {
     assert.ok(a === b, `copy it: cp mods/claude-account/core/${f} mods/tab-plus/core/`);
   });
 }
+
+test("tab-plus/neovim.svg is editors' icons/neovim.svg", () => {
+  const a = readFileSync(new URL("../mods/editors/icons/neovim.svg", import.meta.url));
+  const b = readFileSync(new URL("../mods/tab-plus/neovim.svg", import.meta.url));
+  assert.ok(a.equals(b), "copy it: cp mods/editors/icons/neovim.svg mods/tab-plus/");
+});

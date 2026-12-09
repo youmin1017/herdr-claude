@@ -5,6 +5,10 @@ import { loadClaudeAccount, claudeChip } from "./claude-chip.js";
 import { keepClaudes } from "./keep-claude.js";
 import { folderLabel } from "./core/logic.js";
 
+// Full-color logos in place of the program table's one-color glyph, by its key.
+// A copy of the editors mod's devicon logo (test/copies.test.mjs keeps them the same).
+const LOGOS = { nvim: "mods/tab-plus/neovim.svg" };
+
 function find(node, id) {
   if (node?.id === id) return node;
   for (const child of node?.children ?? []) {
@@ -131,7 +135,8 @@ export default class Tabs extends View {
           else run("tab.select", { id: c.id });
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
-        .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(t.muted) : image(program.icon).size(14)))
+        .when(Boolean(LOGOS[program?.key]), el => el.child(image(LOGOS[program.key]).size(14)))
+        .when(!LOGOS[program?.key] && Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(t.muted) : image(program.icon).size(14)))
         .child(div().max_w(170).truncate().child(c.zoomed ? `${name} Z` : name))
         .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(6).rounded(3).bg(t[c.status])))

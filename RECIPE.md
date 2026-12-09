@@ -164,7 +164,9 @@ Usage panel beside the menu.
   parent, so it uses `overflow_x_scroll` and an absolute `Scrollbar.horizontal`), then +,
   then a `flex_1` spacer. A tab nobody renamed whose program isn't an agent (Neovim,
   a shell) is labeled with its pane's folder (`folderLabel(cwd, home())`: the last
-  part, `~` at home) instead of the program name; the program icon stays.
+  part, `~` at home) instead of the program name; the program icon stays. A Neovim
+  tab's icon is devicon's color logo (`mods/tab-plus/neovim.svg`, a copy of
+  `mods/editors/icons/neovim.svg`) instead of the table's muted glyph.
 - `mods/tab-plus/keep-claude.js`: `keepClaudes()`, run from `init` and every 30s
   (`cx.timer.every`), calls `keep()` from its copy of `core/sessions.js` and `notify`s
   what it resumed. `keep` reads the core's start (`hc server status --json`: now -
