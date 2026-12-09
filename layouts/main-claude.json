@@ -46,6 +46,16 @@
                 "weight": 1
               },
               "min": 90
+            },
+            {
+              "id": "editors",
+              "type": "block",
+              "content": {
+                "mod": "editors"
+              },
+              "size": {
+                "px": 41
+              }
             }
           ]
         },

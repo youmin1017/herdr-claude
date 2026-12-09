@@ -1,7 +1,8 @@
 # herdr-mods
 
 Mods for [Herdr](https://herdr.dev). Today: Claude Code account switching, plan
-usage, sessions back after a reboot, and folder names on terminal tabs.
+usage, sessions back after a reboot, folder names on terminal tabs, and an Editors
+list in the sidebar.
 
 ![herdr-mods](preview.png)
 
@@ -22,6 +23,8 @@ usage, sessions back after a reboot, and folder names on terminal tabs.
   `~/.claude`.
 - **Folder names on tabs** – a tab running Neovim or a shell shows its folder
   (`~` at home) instead of the program name, unless you renamed it.
+- **Editors list** – under Agents in the sidebar, every pane running Neovim, Vim,
+  Helix, Emacs, nano… with the file it has open; click one to go to it.
 - **No extra dependencies** – pure Herdr mod JavaScript. Windows, Linux, and
   Herdr's WSL mode.
 
@@ -45,7 +48,7 @@ herdr-app do layout.switch --name main-claude
 ```
 
 This adds the layout `main-claude` (Herdr's `main` plus the account chip) and the
-mods `claude-account`, `tab-plus` and `footer-claude`. Your own layout is
+mods `claude-account`, `tab-plus`, `footer-claude` and `editors`. Your own layout is
 untouched; `ctrl-shift-l` switches back.
 
 `sync.sh` installs into `$HERDR_APP_HOME`, else `~/.config/herdr-app`; run from WSL
@@ -93,6 +96,8 @@ keeps the last numbers (marked stale) for 10 minutes.
 - Only the machine running the Herdr app; remote `hc machine`s aren't handled yet.
 - A saved account whose token expired shows "Token expired" until you switch to it.
 - The usage endpoint is undocumented and may change.
+- Neovim and Vim show the open file only with `set title`; otherwise the row shows
+  the folder.
 - `tab-plus` and `main-claude` are clones of Herdr 0.1.18's tab bar and layout,
   so they don't pick up Herdr's later changes to those.
 
@@ -106,4 +111,5 @@ the code layout and [RECIPE.md](RECIPE.md) for the full spec.
 ## License
 
 Apache-2.0. `tab-plus`, `footer-claude`, the layout and `refresh.svg` are derived
-from Herdr's shipped files; see [NOTICE](NOTICE).
+from Herdr's shipped files; the editor icons are from devicon (MIT). See
+[NOTICE](NOTICE).

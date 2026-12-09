@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Herdr mods and a layout: Claude Code account switching, plan usage and session
-resume, plus general tweaks (folder names on terminal tabs). New features go in
-their own mod under `mods/`. Everything is plain JavaScript
+resume, plus general tweaks (folder names on terminal tabs, an Editors list). New
+features go in their own mod under `mods/`. Everything is plain JavaScript
 run by Herdr's mod runtime (`gpui-kit` views, the `herdr` module); there is no build
 step and no npm dependencies.
 
@@ -32,6 +32,8 @@ mods/tab-plus/               clone of Herdr 0.1.18's tab bar
   keep-claude.js             session snapshot every 30s and resume after core restart
   core/logic.js, core/sessions.js   COPIES of claude-account's, see below
 mods/footer-claude/          one-row sidebar footer (Add machine + Settings)
+mods/editors/                sidebar list of panes running an editor (nvim, vim, hx…)
+  core/logic.js              pure: which panes, their labels, the block's height
 test/                        node --test suites
 sync.sh / sync.ps1           copy between this repo and the Herdr app home
 ```

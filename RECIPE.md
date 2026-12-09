@@ -13,6 +13,19 @@ Usage panel beside the menu.
 
 - The whole window is Herdr's `main` layout (spaces and agents sidebar, tab bar,
   panes as cards, status bar).
+- Sidebar, under Agents: an Editors list, chrome background, 1px border on top. A
+  41px heading "Editors" (11.5px, medium, dim) with the count after it (11px, dim)
+  when there are any. One 30px row per pane running an editor (8px side padding,
+  8px radius, 9px gap): the program's icon (16px; Neovim, Emacs and nano use
+  devicon v2.18.0's full-color `<name>-original.svg` (nano: `nano-plain.svg`, as the
+  original's wordmark is unreadable at 16px), shipped in `mods/editors/icons/`; the
+  others keep Herdr's one-color glyph, drawn in the program's `tile` color when that
+  has 3:1 contrast with `chrome`, else in `foreground`), the file it has open (else
+  its folder, `~` at home), then `· <folder>` in dim (`· <space>` when the row shows the
+  folder), the machine for a remote one (10px, dim), and a 7px dim dot when Vim's
+  title says the buffer has unsaved changes (tooltip "Unsaved changes"). Focused
+  pane: selected background; hover: hover background; tooltip: the full folder.
+  On the rail, 26px rows with only the icon (15px) and a tooltip.
 - Tab bar, right end, before minimize/maximize/close: a 26px-high chip, 8px side
   padding, 6px radius, chrome background, muted 12px text: the Claude icon
   (`icons/claude.svg`, 14px), the saved profile name (else the email's local part,
@@ -66,6 +79,17 @@ Usage panel beside the menu.
   and Cancel / "Switch to <name>".
 
 ## How it behaves
+
+- Editors are panes whose `program.key` is `nvim`, `vim`, `vi`, `hx`, `helix`,
+  `emacs`, `nano`, `micro`, `kak` or `kakoune`, in space, tab, pane order. The file
+  comes from the terminal's title: Vim/Neovim's `set title` (`main.js + (~/src) -
+  NVIM`; `+` is unsaved) or the shell's command line (`nvim main.js`, the last
+  non-flag argument). A title that is the terminal's address (`t13`), a path,
+  `user@host`, or the program's name names no file. A pane someone renamed shows its
+  name. Clicking a row runs `pane.focus {pane}`.
+- The `editors` block sizes itself to its rows (`layout.resize {id: "editors", px}`):
+  41 + 30 per row + 8, at most 6 rows before it scrolls; the heading alone (41px)
+  when there are none; on the rail 26 per row + 8, or 0.
 
 - The chip reads `~/.claude.json` (`oauthAccount.emailAddress`) and matches it
   against the `claude` emails in `~/.ai-accounts/accounts.json` every 15 seconds.
@@ -127,7 +151,12 @@ Usage panel beside the menu.
 ## Built from
 
 - `layouts/main-claude.json`: `layout.clone main` (0.1.18), with the `tabs` block's mod
-  set to `tab-plus` and the `sidebar-footer` block set to `footer-claude`, 44px.
+  set to `tab-plus` and the `sidebar-footer` block set to `footer-claude`, 44px, and
+  an `editors` block (`mod: editors`, 41px) after `agents` in `sidebar-lists`.
+- `mods/editors`: one view in `main.js`; `core/logic.js` (pure: `isEditor`,
+  `parseTitle`, `editorRows`, `blockHeight`) is tested by `test/editors.test.mjs`.
+  It reads `panes()`, `spaces()` and `home()`, and resizes only when it is the
+  layout's `editors` block, only when the height changes, and not under `checking()`.
 - `mods/tab-plus`: `mod.clone tabs`, plus `claude-chip.js` (`loadClaudeAccount`,
   `claudeChip`), a 15s `cx.timer.every` poll in `init`, and
   `.child(claudeChip(t, this.claude))` before the window buttons. As in 0.1.20, + follows
@@ -182,6 +211,11 @@ Usage panel beside the menu.
 
 ## Watch out
 
+- The program table has no "editor" kind (only `agent` and `shell`), so the editor
+  keys are listed in `mods/editors/core/logic.js`. An editor missing from Herdr's
+  table shows as `program`; it needs a `programs.json` entry under one of those keys.
+- A terminal whose program never set a title is titled with its address (`t13`).
+
 - Mods can't import files from another mod's folder, so the chip reads the account
   files itself, and tab-plus carries copies of `core/logic.js` and
   `core/sessions.js`.
@@ -217,8 +251,10 @@ Usage panel beside the menu.
 
 ## Done when
 
-- `herdr-app check` passes for `claude-account`, `tab-plus` and `footer-claude`,
-  and `node --test` passes.
+- `herdr-app check` passes for `claude-account`, `tab-plus`, `footer-claude` and
+  `editors`, and `node --test` passes.
+- Opening `nvim -c "set title" README.md` in a new tab adds a "README.md · <folder>"
+  row under Editors within a second; clicking it focuses that pane.
 - The chip shows the current saved profile name next to the window buttons.
 - The chip shows a percent and the Usage panel beside the menu shows a bar per limit for each
   account with a valid token, matching Claude Code's `/usage`.

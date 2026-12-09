@@ -9,3 +9,7 @@ mods, licensed under the Apache License, Version 2.0:
 - mods/claude-account/refresh.svg (from Herdr's settings screen)
 
 Herdr: https://herdr.dev
+
+mods/editors/icons/*.svg are from devicon v2.18.0
+(https://github.com/devicons/devicon), MIT License, Copyright (c) 2015 konpa.
+The logos themselves belong to their projects (Neovim, GNU Emacs, GNU nano).
